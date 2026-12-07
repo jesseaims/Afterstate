@@ -4,20 +4,20 @@ Applica un profilo di impostazioni quando si apre un gioco o un'app e rimette tu
 
 ## Avvio
 
-1. Serve **Windows 10/11 x64** con **.NET Desktop Runtime 10 x64** ([download Microsoft](https://dotnet.microsoft.com/download/dotnet/10.0)). Su questo PC è già installato.
-2. Apri `dist\JConfiguration.exe`. È un file unico: puoi spostarlo dove vuoi, per esempio in `%LOCALAPPDATA%\Programs\JConfiguration`.
+1. Serve **Windows 10/11 x64** con **.NET Desktop Runtime 10 x64** ([download Microsoft](https://dotnet.microsoft.com/download/dotnet/10.0)).
+2. [Compila il progetto](#compilare-e-provare), poi apri `dist\JConfiguration.exe`. È un file unico: puoi spostarlo dove vuoi, per esempio in `%LOCALAPPDATA%\Programs\JConfiguration`.
 3. Chiudendo la finestra l'app resta nell'area di notifica. Per terminarla usa **Esci** nel menu dell'icona.
 
 L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Avvia JConfiguration con Windows**; quali giochi seguire all'accesso si sceglie [profilo per profilo](#monitoraggio-allaccesso-a-windows). Se sposti l'exe, aprilo una volta: il percorso registrato si aggiorna da solo.
 
 Per disinstallare: spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e la cartella `%LOCALAPPDATA%\JConfiguration`.
 
-## Prima di usare il profilo ROB RUN: disattiva il vecchio script
+## Se usi già lo script RobrunStretch: disattivalo
 
-Lo script RobrunStretch cambia le stesse impostazioni. JConfiguration non lo tocca, ma avvisa se è in esecuzione.
+Lo script RobrunStretch, da cui è nato il profilo ROB RUN, cambia le stesse impostazioni. JConfiguration non lo tocca, ma avvisa se è in esecuzione.
 
 1. Chiudi ROB RUN.
-2. In `C:\Users\jesse\Desktop\random ai stuff\TitoRobrun-Repo` esegui `Disinstalla avvio automatico.bat`. Toglie il collegamento dall'avvio, ferma lo script e reimposta la risoluzione predefinita.
+2. Nella cartella in cui hai installato lo script esegui `Disinstalla avvio automatico.bat`. Toglie il collegamento dall'avvio, ferma lo script e reimposta la risoluzione predefinita.
 3. In JConfiguration controlla il profilo **ROB RUN**, usa **Anteprima e prova**, poi accendi **Profilo abilitato** e salva.
 
 Per tornare allo script disabilita il profilo ed esegui `1 - Installa avvio automatico.bat`.
@@ -47,7 +47,7 @@ A sinistra c'è l'elenco delle app, a destra il profilo selezionato. Con la fine
 
 **Importazione.** Un profilo importato è disabilitato e non monitorato all'accesso. Se avvia comandi o chiude app va anche esaminato e approvato.
 
-Gli esempi ROB RUN, Minecraft e Rainbow Six Siege sono modificabili e disabilitati. Siege è riconosciuto dai nomi `RainbowSix.exe` e `RainbowSix_Vulkan.exe`, non verificati su questo PC: a gioco aperto controllali con **Aggiungi eseguibile → Dai processi aperti**.
+Gli esempi ROB RUN, Minecraft e Rainbow Six Siege sono modificabili e disabilitati. Siege è riconosciuto dai nomi `RainbowSix.exe` e `RainbowSix_Vulkan.exe`; il secondo non è stato verificato. Se il gioco non viene rilevato, aprilo e controlla il nome con **Aggiungi eseguibile → Dai processi aperti**.
 
 ## Monitoraggio all'accesso a Windows
 
@@ -95,7 +95,7 @@ Questa è una descrizione del funzionamento, non una garanzia: JConfiguration no
 - Se l'interfaccia non si apre, premi `Win+R` ed esegui il percorso dell'exe seguito da `--restore`:
 
   ```
-  "C:\Users\jesse\Desktop\random ai stuff\JConfiguration-Repo\dist\JConfiguration.exe" --restore
+  "C:\percorso\di\JConfiguration.exe" --restore
   ```
 
 Nel recupero dopo un crash, se nel frattempo hai cambiato a mano un valore, la tua scelta viene rispettata. Se un monitor o un mouse non risponde, il ripristino resta in sospeso e viene ritentato.
@@ -143,7 +143,7 @@ dotnet publish src/JConfiguration.App -c Release -o dist -p:PublishSingleFile=tr
 
 Chiudi JConfiguration prima di pubblicare, altrimenti l'exe è bloccato.
 
-Il progetto è compilato per `net8.0-windows` perché è l'SDK presente su questo PC, ma usa il runtime più recente installato, cioè .NET 10 LTS. .NET 8 non è più supportato da novembre 2026: quando installi l'SDK 10, cambia `TargetFramework` in `net10.0-windows` dentro `Directory.Build.props`.
+Il progetto è compilato per `net8.0-windows` così basta l'SDK 8, ma usa il runtime più recente installato, cioè .NET 10 LTS. .NET 8 non è più supportato da novembre 2026: quando installi l'SDK 10, cambia `TargetFramework` in `net10.0-windows` dentro `Directory.Build.props`.
 
 I test normali usano dispositivi simulati e un piccolo programma di prova. Quelli che cambiano davvero le impostazioni e le ripristinano sono disattivati; si scelgono così:
 

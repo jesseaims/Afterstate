@@ -16,6 +16,7 @@ namespace JConfigs.App;
 
 /// <summary>
 /// Elenco a sinistra, profilo a destra. Si lavora su una bozza: il motore vede le modifiche solo dopo «Salva».
+/// Fa eccezione «Profilo abilitato», che vale subito.
 /// </summary>
 public partial class ProfilesPage : UserControl, IPage
 {
@@ -476,7 +477,7 @@ public partial class ProfilesPage : UserControl, IPage
         if (_loading || Draft is not { } d) return;
         bool on = EnabledSwitch.IsChecked == true;
         bool script = ScriptNotice.Visibility == Visibility.Visible;
-        if (!on || (!d.NeedsReview && !script)) { d.Enabled = on; Touched(); return; }
+        if (!on || (!d.NeedsReview && !script)) { Enable(on); return; }
         SetSwitch(false);
         // Differito: una finestra modale aperta dentro il comando bloccherebbe i lettori dello schermo.
         Dispatcher.BeginInvoke(() =>
@@ -484,12 +485,43 @@ public partial class ProfilesPage : UserControl, IPage
             if (Draft != d || (d.NeedsReview && !Review())) return;
             if (script && !Ui.Confirm(Window, "Lo script ROB RUN è ancora attivo",
                 "JConfigs e lo script cambierebbero insieme risoluzione e DPI, con risultati imprevedibili alla chiusura del gioco. Conviene prima eseguire «Disinstalla avvio automatico.bat» nella cartella dello script.", "Abilita comunque")) return;
-            d.Enabled = true;
             SetSwitch(true);
-            Touched();
+            Enable(true);
         });
+    }
 
-        void SetSwitch(bool value) { _loading = true; EnabledSwitch.IsChecked = value; _loading = false; }
+    private void SetSwitch(bool value) { _loading = true; EnabledSwitch.IsChecked = value; _loading = false; }
+
+    /// <summary>
+    /// Accende o spegne subito il profilo salvato. Le altre modifiche restano nella bozza, in attesa di «Salva»:
+    /// se il profilo può funzionare solo con quelle, anche l'accensione aspetta.
+    /// </summary>
+    private void Enable(bool on)
+    {
+        var d = Draft!;
+        var saved = JsonSerializer.Deserialize<Profile>(_storedJson, Json.Compact)!;
+        (saved.Enabled, saved.NeedsReview) = (d.Enabled, d.NeedsReview);
+        bool edited = _open?.Editor?.Error.Length > 0 || Serialize(saved) != Serialize(d);
+        // L'approvazione vale per le azioni mostrate: con altre modifiche in corso non passa alla versione salvata.
+        if (edited) saved.NeedsReview = _stored!.NeedsReview;
+        saved.Enabled = on;
+        var errors = on ? Registry.Validate(saved) : [];
+        if (on && !edited && errors.Count > 0)
+        {
+            SetSwitch(false);
+            // Differito come sopra.
+            Dispatcher.BeginInvoke(() => Ui.Info(Window, "Il profilo non è completo", "Correggi questi punti per abilitarlo.\n\n" + string.Join("\n", errors.Select(x => "• " + x))));
+            return;
+        }
+        d.Enabled = on;
+        if (!on || (errors.Count == 0 && !saved.NeedsReview))
+        {
+            (_stored!.Enabled, _stored.NeedsReview) = (on, saved.NeedsReview);
+            _storedJson = Serialize(saved);
+            _host.SaveProfiles();
+        }
+        Touched();
+        Refresh();
     }
 
     private async void OnMonitor(object sender, RoutedEventArgs e)

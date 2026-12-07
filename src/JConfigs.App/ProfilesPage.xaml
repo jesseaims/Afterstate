@@ -144,7 +144,7 @@
                                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                         <local:Desk x:Name="Scene" HorizontalAlignment="Left" />
                                         <StackPanel x:Name="Figures" Grid.Column="1" VerticalAlignment="Center" Margin="32,0,0,0">
-                                            <CheckBox x:Name="EnabledSwitch" FontWeight="Medium" Checked="OnEnabled" Unchecked="OnEnabled" HorizontalAlignment="Left" Content="Profilo abilitato" ToolTip="Può agire quando la sua app è aperta" Margin="0,0,0,4" />
+                                            <CheckBox x:Name="EnabledSwitch" FontWeight="Medium" Checked="OnEnabled" Unchecked="OnEnabled" HorizontalAlignment="Left" Content="Profilo abilitato" ToolTip="Può agire quando la sua app è aperta. Vale subito, senza salvare" Margin="0,0,0,4" />
                                             <ItemsControl x:Name="FigureList" Focusable="False">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate>
                                                     <WrapPanel><WrapPanel.Style><Style TargetType="WrapPanel">

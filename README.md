@@ -20,7 +20,7 @@ Lo script RobrunStretch, da cui è nato il profilo ROB RUN, cambia le stesse imp
 
 1. Chiudi ROB RUN.
 2. Nella cartella in cui hai installato lo script esegui `Disinstalla avvio automatico.bat`. Toglie il collegamento dall'avvio, ferma lo script e reimposta la risoluzione predefinita.
-3. In JConfigs controlla il profilo **ROB RUN**, usa **Anteprima e prova**, poi accendi **Profilo abilitato** e salva.
+3. In JConfigs controlla il profilo **ROB RUN**, usa **Anteprima e prova**, poi accendi **Profilo abilitato**.
 
 Per tornare allo script disabilita il profilo ed esegui `1 - Installa avvio automatico.bat`.
 
@@ -33,9 +33,9 @@ A sinistra c'è l'elenco delle app, a destra il profilo selezionato. Con la fine
 1. Premi **Aggiungi** e scegli un file .exe, un processo aperto o scrivi il nome dell'eseguibile.
 2. In **All'avvio** premi **Aggiungi azione**, cerca il tipo e imposta il valore.
 3. **Anteprima e prova** mostra i valori attuali e quelli nuovi. La prova si annulla dopo 15 secondi se non confermi.
-4. Accendi **Profilo abilitato** e premi **Salva** (`Ctrl+S`).
+4. Premi **Salva** (`Ctrl+S`) e accendi **Profilo abilitato**.
 
-**Modificare una regola.** Seleziona il profilo e premi la riga: i parametri si aprono lì. Ritardo, condizioni e priorità sono in **Opzioni avanzate**. Le modifiche, interruttori compresi, valgono solo dopo **Salva**. Se cambi profilo prima, l'app chiede se salvare o scartare.
+**Modificare una regola.** Seleziona il profilo e premi la riga: i parametri si aprono lì. Ritardo, condizioni e priorità sono in **Opzioni avanzate**. Le modifiche valgono solo dopo **Salva**. Fa eccezione **Profilo abilitato**, che accende e spegne il profilo subito; se ci sono modifiche in corso, quelle restano da salvare. Se cambi profilo prima, l'app chiede se salvare o scartare.
 
 **Logo.** Ogni profilo usa l'icona del suo eseguibile. Se indica solo il nome, l'app cerca il file fra i processi aperti, le app registrate in Windows e i giochi già riconosciuti da Windows. Se non lo trova, mostra l'iniziale finché non rileva l'app aperta. Per un logo tuo premi quello accanto al nome, scegli un'immagine o l'icona di un altro programma e salva. L'immagine viene rimpicciolita e copiata nel profilo, quindi resta anche se sposti il file originale ed è compresa nell'esportazione.
 

@@ -4,13 +4,13 @@ Applica un profilo di impostazioni quando si apre un gioco o un'app e rimette tu
 
 ## Avvio
 
-1. Serve **Windows 10/11 x64** con **.NET Desktop Runtime 10 x64** ([download Microsoft](https://dotnet.microsoft.com/download/dotnet/10.0)).
-2. [Compila il progetto](#compilare-e-provare), poi apri `dist\JConfiguration.exe`. È un file unico: puoi spostarlo dove vuoi, per esempio in `%LOCALAPPDATA%\Programs\JConfiguration`.
+1. Scarica [**JConfiguration.exe**](https://github.com/jesseaims/JConfiguration/releases/latest/download/JConfiguration.exe). Serve solo **Windows 10/11 x64**: .NET è già incluso.
+2. Mettilo dove vuoi, per esempio in `%LOCALAPPDATA%\Programs\JConfiguration`, e aprilo. L'exe non ha una firma digitale, quindi Windows può mostrare un avviso al primo avvio.
 3. Chiudendo la finestra l'app resta nell'area di notifica. Per terminarla usa **Esci** nel menu dell'icona.
 
 L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Avvia JConfiguration con Windows**; quali giochi seguire all'accesso si sceglie [profilo per profilo](#monitoraggio-allaccesso-a-windows). Se sposti l'exe, aprilo una volta: il percorso registrato si aggiorna da solo.
 
-Per disinstallare: spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e la cartella `%LOCALAPPDATA%\JConfiguration`.
+Per disinstallare: spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e le cartelle `%LOCALAPPDATA%\JConfiguration` e `%TEMP%\.net\JConfiguration`.
 
 ## Se usi già lo script RobrunStretch: disattivalo
 
@@ -141,9 +141,17 @@ dotnet test tests/JConfiguration.Tests
 dotnet publish src/JConfiguration.App -c Release -o dist -p:PublishSingleFile=true -p:DebugType=none
 ```
 
-Chiudi JConfiguration prima di pubblicare, altrimenti l'exe è bloccato.
+Chiudi JConfiguration prima di pubblicare, altrimenti l'exe è bloccato. L'exe così ottenuto pesa circa 2 MB e richiede [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x64 installato.
 
-Il progetto è compilato per `net8.0-windows` così basta l'SDK 8, ma usa il runtime più recente installato, cioè .NET 10 LTS. .NET 8 non è più supportato da novembre 2026: quando installi l'SDK 10, cambia `TargetFramework` in `net10.0-windows` dentro `Directory.Build.props`.
+Quello delle release include .NET e si crea così:
+
+```powershell
+dotnet publish src/JConfiguration.App -c Release -o dist/release --self-contained true -p:RuntimeFrameworkVersion=8.0.34 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+```
+
+Non è compresso di proposito: la compressione dimezza il file ma raddoppia la memoria usata nell'area di notifica.
+
+Il progetto è compilato per `net8.0-windows` così basta l'SDK 8, ma l'exe piccolo usa il runtime più recente installato, per esempio .NET 10 LTS. L'exe delle release include invece .NET 8.0.34. .NET 8 non è più supportato da novembre 2026: quando installi l'SDK 10, cambia `TargetFramework` in `net10.0-windows` dentro `Directory.Build.props` e aggiorna la versione nel comando delle release.
 
 I test normali usano dispositivi simulati e un piccolo programma di prova. Quelli che cambiano davvero le impostazioni e le ripristinano sono disattivati; si scelgono così:
 
@@ -173,7 +181,7 @@ Editor, validazione, anteprima, conflitti e recupero funzionano senza altro codi
 
 ## Prestazioni misurate
 
-Exe in `dist`, 6 dicembre 2026, Windows 11, 16 core logici, .NET 10.0.11, 15 profili di cui 2 in attesa, controllo ogni 2 secondi.
+Exe piccolo, senza .NET incluso, 6 dicembre 2026, Windows 11, 16 core logici, .NET 10.0.11, 15 profili di cui 2 in attesa, controllo ogni 2 secondi.
 
 | Misura | Valore | Metodo |
 |---|---|---|
@@ -191,4 +199,7 @@ Il working set comprende librerie condivise con altri programmi. Gli avvii sono 
 - Un'app senza finestra può essere rilevata con un ritardo pari all'intervallo di controllo (2 secondi). Se si apre e si chiude tra due controlli può sfuggire.
 - Le app avviate come amministratore possono nascondere il percorso o rifiutare la chiusura. In quel caso usa la corrispondenza per nome.
 - Razer Synapse, il pannello NVIDIA o altri programmi possono cambiare le stesse impostazioni mentre un profilo è attivo.
-- I caratteri Manrope e IBM Plex Mono sono inclusi con licenza OFL.
+
+## Licenza
+
+[MIT](LICENSE). I caratteri Manrope e IBM Plex Mono sono inclusi con licenza OFL, nei file accanto ai caratteri.

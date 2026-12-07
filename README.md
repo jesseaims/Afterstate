@@ -30,7 +30,7 @@ A sinistra c'è l'elenco delle app, a destra il profilo selezionato. Con la fine
 
 **Creare un profilo**
 
-1. Premi **Aggiungi applicazione** e scegli un file .exe, un processo aperto o scrivi il nome dell'eseguibile.
+1. Premi **Aggiungi** e scegli un file .exe, un processo aperto o scrivi il nome dell'eseguibile.
 2. In **All'avvio** premi **Aggiungi azione**, cerca il tipo e imposta il valore.
 3. **Anteprima e prova** mostra i valori attuali e quelli nuovi. La prova si annulla dopo 15 secondi se non confermi.
 4. Accendi **Profilo abilitato** e premi **Salva** (`Ctrl+S`).
@@ -39,7 +39,7 @@ A sinistra c'è l'elenco delle app, a destra il profilo selezionato. Con la fine
 
 **Logo.** Ogni profilo usa l'icona del suo eseguibile. Se indica solo il nome, l'app cerca il file fra i processi aperti, le app registrate in Windows e i giochi già riconosciuti da Windows. Se non lo trova, mostra l'iniziale finché non rileva l'app aperta. Per un logo tuo premi quello accanto al nome, scegli un'immagine o l'icona di un altro programma e salva. L'immagine viene rimpicciolita e copiata nel profilo, quindi resta anche se sposti il file originale ed è compresa nell'esportazione.
 
-**Ripristino.** Con **Ripristina alla chiusura** la stessa riga imposta il valore e lo rimette a posto: per alzare e riabbassare il volume basta un'azione. Aprendo la riga puoi scegliere un valore preciso invece di quello precedente. La scheda **Alla chiusura** riepiloga questi ripristini e accetta azioni aggiuntive.
+**Ripristino.** Accanto a ogni impostazione c'è una linea: se sale e poi torna giù (**Torna com'era**) alla chiusura il valore precedente viene rimesso a posto, se resta in alto (**Resta così**) il nuovo valore rimane. Un clic cambia tra le due. Così per alzare e riabbassare il volume basta un'azione. Aprendo la riga puoi scegliere un valore preciso invece di quello precedente. La scheda **Alla chiusura** riepiloga questi ripristini e accetta azioni aggiuntive.
 
 **Primo piano.** Scheda facoltativa, per azioni legate al passaggio da una finestra all'altra.
 
@@ -58,7 +58,7 @@ Servono due interruttori, con compiti diversi:
 | Interruttore | Dove | Cosa decide |
 |---|---|---|
 | Avvia JConfigs con Windows | Impostazioni | Se l'app parte nell'area di notifica all'accesso |
-| Monitora automaticamente all'accesso a Windows | Ogni profilo | Se quel profilo viene seguito da subito |
+| Monitora all'accesso a Windows | Ogni profilo | Se quel profilo viene seguito da subito |
 
 - L'accesso non avvia giochi e non esegue azioni. Le azioni partono quando l'eseguibile viene rilevato, anche se era già aperto. Il caso «già aperto» si può cambiare in **Applicazione → Se l'app è già aperta**.
 - Gli altri profili abilitati risultano **Non monitorato**. Per seguirli fino all'uscita dall'app premi **Monitora ora** nel profilo, oppure **Monitora «nome»** nel menu dell'icona.
@@ -204,4 +204,4 @@ Il working set comprende librerie condivise con altri programmi. Gli avvii sono 
 
 ## Licenza
 
-[MIT](LICENSE). I caratteri Manrope e IBM Plex Mono sono inclusi con licenza OFL, nei file accanto ai caratteri.
+[MIT](LICENSE). I caratteri Instrument Sans e IBM Plex Mono sono inclusi con licenza OFL, nei file accanto ai caratteri.

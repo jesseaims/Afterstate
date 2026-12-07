@@ -161,7 +161,7 @@ public static class Motion
         scrim.BeginAnimation(UIElement.OpacityProperty, To(open ? 1 : 0, 210));
     }
 
-    // ---- Interruttori e spunte ----
+    // ---- Interruttori ----
 
     private static readonly Duration Time = TimeSpan.FromMilliseconds(200);
     private static Color Off => ((SolidColorBrush)Ui.Brush("Muted")).Color; // letto a ogni uso: il tema può non essere ancora caricato
@@ -203,19 +203,11 @@ public static class Motion
     {
         double p = (double)c.GetValue(ProgressProperty);
         if (c.Template?.FindName("On", c) is UIElement on) on.Opacity = p;
-        if (c.Template?.FindName("K", c) is not FrameworkElement k) return;
-        if (k is Border knob)
-        {
-            // Il pomello si allunga a metà corsa e torna tondo all'arrivo.
-            double stretch = 5 * Math.Sin(Math.PI * p);
-            knob.Width = 10 + stretch;
-            knob.Background = new SolidColorBrush(Off + (Colors.White - Off) * (float)p);
-            knob.Margin = new Thickness(4 + (16 - stretch) * p, 0, 0, 0);
-        }
-        else
-        {
-            k.Opacity = p;
-            k.RenderTransform = new ScaleTransform(0.5 + p / 2, 0.5 + p / 2);
-        }
+        if (c.Template?.FindName("K", c) is not Border knob) return;
+        // Il pomello si allunga a metà corsa e torna tondo all'arrivo.
+        double stretch = 4 * Math.Sin(Math.PI * p);
+        knob.Width = 12 + stretch;
+        knob.Background = new SolidColorBrush(Off * (float)(1 - p) + ((SolidColorBrush)Ui.Brush("AccentInk")).Color * (float)p);
+        knob.Margin = new Thickness(4 + (16 - stretch) * p, 0, 0, 0);
     }
 }

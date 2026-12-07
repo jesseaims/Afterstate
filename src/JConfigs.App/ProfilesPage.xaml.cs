@@ -19,16 +19,23 @@ namespace JConfigs.App;
 /// </summary>
 public partial class ProfilesPage : UserControl, IPage
 {
-    private const double ListWidth = 284;
+    private const double ListWidth = 280;
     public static readonly DependencyProperty NarrowProperty = DependencyProperty.Register(nameof(Narrow), typeof(bool), typeof(ProfilesPage));
-    /// <summary>Poco spazio per il profilo: la spunta di ripristino va sotto il testo.</summary>
+    /// <summary>Poco spazio per il profilo: la linea di ripristino va sotto il testo.</summary>
     public bool Narrow { get => (bool)GetValue(NarrowProperty); set => SetValue(NarrowProperty, value); }
+
+    public static readonly DependencyProperty StackedProperty = DependencyProperty.Register(nameof(Stacked), typeof(bool), typeof(ProfilesPage));
+    /// <summary>Ancora meno spazio: le cifre vanno sotto la scrivania, in riga.</summary>
+    public bool Stacked { get => (bool)GetValue(StackedProperty); set => SetValue(StackedProperty, value); }
 
     private readonly AppHost _host;
     private Profile? _stored;
     private string _storedJson = "";
     private bool _loading, _filling, _overlay;
     private ActionRow? _open;
+    private ImageSource? _icon;
+    private bool _playing;
+    private readonly Dictionary<string, Size> _native = [];
 
     public Profile? Draft { get; private set; }
     public ActionRegistry Registry => _host.Registry;
@@ -64,7 +71,7 @@ public partial class ProfilesPage : UserControl, IPage
         List.SelectedItem = rows.Find(r => r.Profile.Id == _stored?.Id);
         if (List.SelectedItem is not null) List.ScrollIntoView(List.SelectedItem);
         _filling = false;
-        EmptyList.Text = q.Length > 0 ? "Nessun profilo corrisponde alla ricerca." : "Non ci sono profili.";
+        EmptyList.Text = q.Length > 0 ? "Nessun profilo corrisponde alla ricerca" : "Non ci sono profili";
         EmptyList.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Refresh();
     }
@@ -77,22 +84,26 @@ public partial class ProfilesPage : UserControl, IPage
         var sel = new ProfileRow(_stored);
         sel.Update(status.GetValueOrDefault(_stored.Id));
         StateDot.Fill = sel.Color;
-        StateReason.Text = sel.StateText + (sel.Reason.Length > 0 && sel.State != ProfileState.Disabled ? ". " + sel.Reason : "");
+        StateReason.Text = sel.StateText + (sel.Reason.Length > 0 && sel.State != ProfileState.Disabled ? "  ·  " + sel.Reason : "");
+        StateReason.ToolTip = StateReason.Text;
+        _playing = sel.State is ProfileState.Active or ProfileState.Applying;
+        ShowDesk();
         bool idle = sel.State == ProfileState.Idle;
         MonitorButton.Visibility = sel.State is ProfileState.Disabled or ProfileState.NeedsReview or ProfileState.Paused ? Visibility.Collapsed : Visibility.Visible;
-        MonitorButton.Content = idle ? "Monitora ora" : "Interrompi monitoraggio";
+        MonitorButton.Content = idle ? "Monitora ora" : "Interrompi";
+        AutomationProperties.SetName(MonitorButton, idle ? "Monitora ora" : "Interrompi monitoraggio");
         MonitorButton.Style = idle ? Ui.Style("Primary") : (Style)FindResource(typeof(Button));
-        MonitorButton.ToolTip = idle ? "Inizia a cercare questa app, solo per la sessione corrente" : "Solo per la sessione corrente. Se il profilo è applicato, ripristina i valori";
+        MonitorButton.ToolTip = idle ? "Inizia a cercare questa app, solo per la sessione corrente" : "Interrompe il monitoraggio per la sessione corrente. Se il profilo è applicato, ripristina i valori";
         ShowLoginHint();
     }
 
     private void ShowLoginHint()
     {
         bool global = Autostart.IsEnabled;
-        LoginHint.Text = !global ? "Non partirà da solo: in Impostazioni «Avvia JConfigs con Windows» è spento."
-            : LoginSwitch.IsChecked != true ? "Dopo l'accesso resta fermo finché non premi «Monitora ora»."
-            : EnabledSwitch.IsChecked != true ? "Non partirà finché «Profilo abilitato» è spento."
-            : "Dopo l'accesso cerca l'app. Le azioni partono solo quando la trova.";
+        LoginHint.Text = !global ? "Non partirà da solo: in Impostazioni «Avvia JConfigs con Windows» è spento"
+            : LoginSwitch.IsChecked != true ? "Dopo l'accesso resta fermo finché non premi «Monitora ora»"
+            : EnabledSwitch.IsChecked != true ? "Non partirà finché «Profilo abilitato» è spento"
+            : "Dopo l'accesso cerca l'app, le azioni partono solo quando la trova";
         LoginHint.Foreground = Ui.Brush(!global && LoginSwitch.IsChecked == true ? "Amber" : "Muted");
         // Un collegamento non ha Visibility: si toglie dal testo quando non serve.
         LoginSettings.Inlines.Clear();
@@ -129,12 +140,16 @@ public partial class ProfilesPage : UserControl, IPage
     {
         bool overlay = ActualWidth < 800;
         double detail = ActualWidth - (overlay ? 0 : ListWidth);
-        Narrow = detail < 660;
+        Narrow = detail < 700;
         // Affiancati se c'è spazio, altrimenti uno sotto l'altro.
-        bool stacked = detail < 620;
+        bool stacked = Stacked = detail < 620;
         Switches.ColumnDefinitions.Clear();
-        if (!stacked) foreach (var w in new[] { 5, 7, 8 }) Switches.ColumnDefinitions.Add(new() { Width = new GridLength(w, GridUnitType.Star) });
-        foreach (var (cell, i) in new[] { EnabledCell, LoginCell, NativeCell }.Select((c, i) => (c, i))) { Grid.SetColumn(cell, stacked ? 0 : i); Grid.SetRow(cell, stacked ? i : 0); }
+        if (!stacked) for (int i = 0; i < 2; i++) Switches.ColumnDefinitions.Add(new());
+        Grid.SetColumn(NativeCell, stacked ? 0 : 1);
+        Grid.SetRow(NativeCell, stacked ? 1 : 0);
+        Grid.SetColumn(Figures, stacked ? 0 : 1);
+        Grid.SetRow(Figures, stacked ? 1 : 0);
+        Figures.Margin = stacked ? new Thickness(0, 20, 0, 4) : new Thickness(32, 0, 0, 0);
         if (overlay == _overlay && e.PreviousSize.Width > 0) return;
         _overlay = overlay;
         ListColumn.Width = new GridLength(overlay ? 0 : ListWidth);
@@ -190,6 +205,7 @@ public partial class ProfilesPage : UserControl, IPage
         if (Draft is { } d)
         {
             _loading = Motion.Quiet = true;
+            if (other) (_icon, _playing) = (null, false);
             NameBox.Text = d.Name;
             EnabledSwitch.IsChecked = d.Enabled;
             LoginSwitch.IsChecked = d.MonitorAtLogin;
@@ -203,6 +219,7 @@ public partial class ProfilesPage : UserControl, IPage
             _loading = false;
             LoadMatchers();
             LoadSections();
+            ShowDesk(animate: false);
             Motion.Quiet = false;
             if (other) { Scroll.ScrollToTop(); Motion.Enter(Body); }
         }
@@ -216,6 +233,7 @@ public partial class ProfilesPage : UserControl, IPage
         if (_loading || Draft is null) return;
         foreach (SectionRow s in Sections.Items) foreach (var r in s.Actions) r.RaiseAll();
         ShowCounts();
+        ShowDesk();
         UpdateBar();
         ShowLoginHint();
     }
@@ -280,7 +298,8 @@ public partial class ProfilesPage : UserControl, IPage
         var d = Draft!;
         var icon = await AppIcons.For(d);
         if (Draft != d) return;
-        LogoImage.Source = icon;
+        LogoImage.Source = _icon = icon;
+        ShowDesk();
         LogoLetter.Text = icon is null && d.Name.Trim() is { Length: > 0 } n ? n[..1].ToUpperInvariant() : "";
     }
 
@@ -321,12 +340,47 @@ public partial class ProfilesPage : UserControl, IPage
         Touched();
     }
 
+    // ---- Scrivania ---------------------------------------------------------------------
+
+    private sealed record Figure(string Value, string Label);
+    /// <summary>Le impostazioni che si leggono meglio a colpo d'occhio, dalla più visibile.</summary>
+    private static readonly string[] Headline = ["display.mode", "audio.output", "mouse.razer.dpi", "pointer.speed", "audio.app", "audio.input", "display.scale"];
+
+    /// <summary>Disegna e riassume ciò che le azioni di avvio cambierebbero davvero: quelle spente o bloccate non contano.</summary>
+    private async void ShowDesk(bool animate = true)
+    {
+        if (Draft is not { } d) return;
+        var live = d.OnStart.Where(a => a.Enabled && Registry.Blocked(d, a) is null).ToList();
+        var shown = Headline.Select(t => live.Find(a => a.Type == t)).OfType<ActionItem>().Select(a => new ActionRow(a, ProfileEvent.Start, this)).Where(x => x.Value.Length > 0).Take(3).ToList();
+        FigureList.ItemsSource = shown.Select(x => new Figure(x.Value, x.Title + (x.ValueRest.Length > 0 ? ", " + x.ValueRest : ""))).ToList();
+        int more = live.Count - shown.Count;
+        FigureMore.Text = live.Count == 0 ? "Nessuna azione attiva all'avvio" : more == 0 ? "" : shown.Count == 0 ? (more == 1 ? "1 azione all'avvio" : $"{more} azioni all'avvio") : more == 1 ? "e un'altra azione" : $"e altre {more} azioni";
+
+        var screen = live.Find(a => a.Type == "display.mode");
+        var sound = live.Find(a => a.Type is "audio.output" or "audio.app" && (a.Params.OptInt("volume") is not null || a.Params.OptBool("mute") is not null));
+        var id = screen?.Params.Str("monitor") ?? "primary";
+        void Draw() => Scene.Show(new(_native.GetValueOrDefault(id, DeskState.Empty.Native), DisplayMode.Parse(screen?.Params.Str("mode") ?? "") is { } m ? new Size(m.Width, m.Height) : null, screen?.Params.Str("scaling") ?? "",
+            sound is null ? null : sound.Params.OptBool("mute") == true ? 0 : sound.Params.OptInt("volume") ?? 50, live.Exists(a => a.Type is "mouse.razer.dpi" or "pointer.speed"), d.Enabled, _playing, _icon), animate);
+        Draw();
+        if (_native.ContainsKey(id)) return;
+        _native[id] = DeskState.Empty.Native;
+        // Le proporzioni vere del monitor: la modalità più grande che dichiara.
+        var best = await Task.Run(() =>
+        {
+            try { return Displays.TryFind(id) is { } m ? Displays.Modes(m).MaxBy(x => (long)x.Width * x.Height) : null; }
+            catch (ResourceUnavailableException) { return null; }
+        });
+        if (best is null) return;
+        _native[id] = new Size(best.Width, best.Height);
+        if (Draft == d) ShowDesk(animate);
+    }
+
     private void ShowApp()
     {
         var d = Draft!;
         ShowLogo();
         var names = d.Matchers.Select(m => Path.GetFileName(m.Value.Trim())).Where(n => n.Length > 0).ToList();
-        AppSummary.Text = " · " + (names.Count == 0 ? "nessun eseguibile" : names[0] + (names.Count == 2 ? " e un altro" : names.Count > 2 ? $" e altri {names.Count - 1}" : "")) + $" · priorità {d.Priority}";
+        AppSummary.Text = "  ·  " + (names.Count == 0 ? "nessun eseguibile" : names[0] + (names.Count == 2 ? " e un altro" : names.Count > 2 ? $" e altri {names.Count - 1}" : "")) + $"  ·  priorità {d.Priority}";
         bool sameApp = names.Exists(n => Path.GetFileNameWithoutExtension(n).Equals("ROB RUN", StringComparison.OrdinalIgnoreCase));
         ScriptNotice.Visibility = sameApp && (LegacyScript.IsRunning || LegacyScript.IsInstalled) ? Visibility.Visible : Visibility.Collapsed;
         ScriptText.Text = "Lo script RobrunStretch è ancora " + (LegacyScript.IsRunning ? "in esecuzione" : "impostato per partire con Windows") +
@@ -344,10 +398,10 @@ public partial class ProfilesPage : UserControl, IPage
         {
             var (name, hint) = e switch
             {
-                ProfileEvent.Start => ("Azioni", "Partono in ordine quando si apre la prima istanza."),
-                ProfileEvent.Exit => ("Azioni aggiuntive", "Partono dopo i ripristini, quando si chiude l'ultima istanza."),
-                ProfileEvent.Focus => ("Entrata in primo piano", "Opzionale. Vale solo mentre la finestra dell'app è in primo piano."),
-                _ => ("Uscita dal primo piano", "Opzionale. Quando passi a un'altra finestra, anche se l'app resta aperta."),
+                ProfileEvent.Start => ("Azioni", "Partono in ordine quando si apre la prima istanza"),
+                ProfileEvent.Exit => ("Azioni aggiuntive", "Partono dopo i ripristini, quando si chiude l'ultima istanza"),
+                ProfileEvent.Focus => ("Entrata in primo piano", "Opzionale, vale solo mentre la finestra dell'app è in primo piano"),
+                _ => ("Uscita dal primo piano", "Opzionale, quando passi a un'altra finestra anche se l'app resta aperta"),
             };
             return new(e, name, hint, [.. d.ActionsFor(e).Select(a => new ActionRow(a, e, this))]);
         }
@@ -372,7 +426,7 @@ public partial class ProfilesPage : UserControl, IPage
             .Select(r => new RestoreRow(r.Title, r.DevicePart, r.Item.Restore == RestoreMode.Explicit ? " → " + r.RestoreValue : " → valore precedente", r.Item)).ToList();
         Restores.ItemsSource = rows;
         RestoreHint.Text = rows.Count > 0 ? "Già compresi nelle azioni di «All'avvio»: non serve aggiungerli. Premi una riga per modificarla."
-            : "Nessuno. Per averne uno, spunta «Ripristina alla chiusura» in un'azione di «All'avvio».";
+            : "Nessuno. Per averne uno, premi la linea accanto a un'azione di «All'avvio» finché torna giù.";
     }
 
     private void OnTab(object sender, RoutedEventArgs e)

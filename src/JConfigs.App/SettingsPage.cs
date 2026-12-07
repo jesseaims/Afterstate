@@ -16,8 +16,8 @@ public sealed class SettingsPage : UserControl, IPage
     {
         (_host, _window) = (host, window);
         var s = host.Settings;
-        var root = new StackPanel { Margin = new Thickness(24, 20, 20, 12), MaxWidth = 860 };
-        root.Children.Add(new TextBlock { Text = "Impostazioni", Style = Ui.Style("H1"), Margin = new Thickness(0, 0, 0, 14) });
+        var root = new StackPanel { Margin = new Thickness(32, 20, 32, 16) };
+        root.Children.Add(new TextBlock { Text = "Impostazioni", Style = Ui.Style("H1"), Margin = new Thickness(0, 0, 0, 20) });
 
         _autostart = new CheckBox();
         Ui.OnToggle(_autostart, () =>
@@ -28,11 +28,11 @@ public sealed class SettingsPage : UserControl, IPage
             Refresh();
         });
         root.Children.Add(Group("Avvio e finestra",
-            Row(_autostart, "Avvia JConfigs con Windows", "Parte nell'area di notifica, senza privilegi di amministratore. Cerca subito solo le app dei profili abilitati con «Monitora automaticamente all'accesso a Windows»."),
-            Row(Toggle(s.CloseToTray, v => s.CloseToTray = v), "Resta attiva quando chiudo la finestra", "Se è spento, chiudere la finestra ripristina le impostazioni ed esce.")));
+            Row(_autostart, "Avvia JConfigs con Windows", "Parte nell'area di notifica, senza privilegi di amministratore. Cerca subito solo le app dei profili abilitati con «Monitora all'accesso a Windows»."),
+            Row(Toggle(s.CloseToTray, v => s.CloseToTray = v), "Resta attiva quando chiudo la finestra", "Se è spento, chiudere la finestra ripristina le impostazioni ed esce")));
 
         root.Children.Add(Group("Notifiche",
-            Row(Toggle(s.NotifyOnError, v => s.NotifyOnError = v), "Quando un'azione non riesce", "Indica profilo e azione precisa."),
+            Row(Toggle(s.NotifyOnError, v => s.NotifyOnError = v), "Quando un'azione non riesce", "Indica profilo e azione precisa"),
             Row(Toggle(s.NotifyOnApply, v => s.NotifyOnApply = v), "Quando un profilo viene applicato", "")));
 
         var poll = new ComboBox { ItemsSource = new Option[] { new("1000", "Ogni secondo"), new("2000", "Ogni 2 secondi"), new("5000", "Ogni 5 secondi"), new("10000", "Ogni 10 secondi") }, Width = 170 };
@@ -46,9 +46,9 @@ public sealed class SettingsPage : UserControl, IPage
             Row(Toggle(s.ExperimentalDisplayScale, v => s.ExperimentalDisplayScale = v), "Scala dello schermo per monitor", "Metodo non documentato di Windows. Viene usato solo se la lettura coincide con quella ufficiale, e ogni cambio è verificato."),
             Row(Toggle(s.ExperimentalDefaultDevice, v => s.ExperimentalDefaultDevice = v), "Cambio dell'uscita audio predefinita", "Interfaccia non documentata di Windows. Il risultato viene sempre riletto.")));
 
-        var scan = new Button { Content = "Rileva dispositivi", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
+        var scan = new Button { Content = "Rileva dispositivi", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 20) };
         scan.Click += async (_, _) => { scan.IsEnabled = false; await ScanAsync(); scan.IsEnabled = true; };
-        _devices.Children.Add(Ui.Text("Controlla monitor, audio e mouse senza modificare nulla."));
+        _devices.Children.Add(Ui.Text("Controlla monitor, audio e mouse senza modificare nulla"));
         root.Children.Add(Group("Dispositivi", _devices, scan));
 
         var wooting = new Button { Content = "Guida a Wooting App Linking", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 8, 0) };
@@ -57,12 +57,13 @@ public sealed class SettingsPage : UserControl, IPage
         folder.Click += (_, _) => App.OpenShell(host.Store.Folder);
         var quit = new Button { Content = "Esci da JConfigs", Margin = new Thickness(8, 0, 0, 0) };
         quit.Click += (_, _) => _ = ((App)Application.Current).ExitAsync();
-        var bar = new WrapPanel { Margin = new Thickness(0, 4, 0, 10) };
+        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 16) };
         foreach (var b in new[] { wooting, folder, quit }) bar.Children.Add(b);
         root.Children.Add(Group("Altro", bar,
-            new TextBlock { Text = $"JConfigs {typeof(App).Assembly.GetName().Version?.ToString(3)} · .NET {Environment.Version} · {host.Store.Folder}", Style = Ui.Style("Code"), Foreground = Ui.Brush("Muted"), TextWrapping = TextWrapping.Wrap }));
+            new TextBlock { Text = $"JConfigs {typeof(App).Assembly.GetName().Version?.ToString(3)} · .NET {Environment.Version} · {host.Store.Folder}", Style = Ui.Style("Code"), Foreground = Ui.Brush("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) }));
 
-        Content = new Border { BorderBrush = Ui.Brush("Line"), BorderThickness = new Thickness(0, 1, 0, 0), Child = new ScrollViewer { Content = Ui.Cap(root, 904), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false } };
+        Content = new ScrollViewer { Content = Ui.Cap(root, 984), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        SizeChanged += (_, _) => { foreach (var g in root.Children.OfType<Border>()) Arrange(g, ActualWidth < 760); };
         Refresh();
     }
 
@@ -78,13 +79,13 @@ public sealed class SettingsPage : UserControl, IPage
     private static FrameworkElement Row(Control control, string title, string help)
     {
         System.Windows.Automation.AutomationProperties.SetName(control, title);
-        var row = new DockPanel { Margin = new Thickness(0, 7, 0, 7) };
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 20) };
         control.VerticalAlignment = VerticalAlignment.Center;
-        control.Margin = new Thickness(20, 0, 0, 0);
+        control.Margin = new Thickness(24, 0, 0, 0);
         DockPanel.SetDock(control, Dock.Right);
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
-        if (help.Length > 0) text.Children.Add(Ui.Text(help, top: 2));
+        if (help.Length > 0) text.Children.Add(Ui.Text(help, top: 4));
         row.Children.Add(control);
         row.Children.Add(text);
         return row;
@@ -93,9 +94,29 @@ public sealed class SettingsPage : UserControl, IPage
     private static Border Group(string title, params UIElement[] rows)
     {
         var p = new StackPanel();
-        p.Children.Add(new TextBlock { Text = title, Style = Ui.Style("H2"), Margin = new Thickness(0, 0, 0, 6) });
         foreach (var r in rows) p.Children.Add(r);
-        return new Border { Style = Ui.Style("Panel"), Child = p };
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new());
+        g.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+        g.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        g.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        g.Children.Add(new TextBlock { Text = title, Style = Ui.Style("H2"), VerticalAlignment = VerticalAlignment.Top, TextWrapping = TextWrapping.Wrap });
+        g.Children.Add(p);
+        var group = new Border { Child = g, BorderBrush = Ui.Brush("Line"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 20, 0, 4) };
+        Arrange(group, false);
+        return group;
+    }
+
+    /// <summary>Titolo accanto alle voci, o sopra se la finestra è stretta.</summary>
+    private static void Arrange(Border group, bool narrow)
+    {
+        var g = (Grid)group.Child;
+        g.ColumnDefinitions[0].Width = new GridLength(narrow ? 0 : 232);
+        Grid.SetColumnSpan(g.Children[0], narrow ? 2 : 1);
+        Grid.SetColumn(g.Children[1], narrow ? 0 : 1);
+        Grid.SetColumnSpan(g.Children[1], narrow ? 2 : 1);
+        Grid.SetRow(g.Children[1], narrow ? 1 : 0);
+        ((FrameworkElement)g.Children[1]).Margin = new Thickness(0, narrow ? 16 : 0, 0, 0);
     }
 
     private async Task ScanAsync()

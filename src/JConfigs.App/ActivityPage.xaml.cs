@@ -14,7 +14,7 @@ public sealed record LogRow(LogEntry Entry)
     public string Time => Entry.Time.ToString(Entry.Time.Date == DateTime.Today ? "HH:mm:ss" : "dd/MM HH:mm");
     public string Source => Entry.Source;
     public string Message => Entry.Message;
-    public Brush Color => Ui.Brush(Entry.Level switch { LogLevel.Error => "RedBright", LogLevel.Warning => "Amber", LogLevel.Success => "Green", _ => "ControlLine" });
+    public Brush Color => Ui.Brush(Entry.Level switch { LogLevel.Error => "Danger", LogLevel.Warning => "Amber", LogLevel.Success => "Accent", _ => "ControlLine" });
     public Brush TextColor => Ui.Brush(Entry.Level is LogLevel.Error or LogLevel.Warning or LogLevel.Success ? "Text" : "Muted");
 }
 
@@ -62,7 +62,7 @@ public partial class ActivityPage : UserControl, IPage
         Rules.ItemsSource = rules;
         NoRules.Visibility = rules.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         int waiting = _host.Engine.Status.Count(s => s.State == ProfileState.Waiting);
-        NoRules.Text = _host.Settings.Paused ? "Le automazioni sono sospese." : waiting > 0 ? $"Nessuna. Profili in attesa della loro app: {waiting}." : "Nessuna. Attiva un profilo nella pagina Profili.";
+        NoRules.Text = _host.Settings.Paused ? "Le automazioni sono sospese" : waiting > 0 ? $"Nessuna, profili in attesa della loro app: {waiting}" : "Nessuna, attiva un profilo nella pagina Profili";
 
         var resources = _host.Engine.Arbiter.Status.Select(r => new ResourceRow(r.Description,
             r.PendingRestore ? "Ripristino in attesa: " + (r.Error ?? "verifica in corso") : $"Decide «{r.Winner}»" + (r.Waiting.Count > 0 ? ". In attesa: " + string.Join("; ", r.Waiting) : "") + (r.Error is null ? "" : ". Errore: " + r.Error),

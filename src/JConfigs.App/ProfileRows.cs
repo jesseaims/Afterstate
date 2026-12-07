@@ -16,7 +16,7 @@ public sealed class ProfileRow : Observable
     public string StateText { get; private set; } = "";
     public Brush Color { get; private set; } = Brushes.Gray;
     public string Reason { get; private set; } = "";
-    public string Info => StateText + (Profile.AllActions().Count() is var n && n == 1 ? " · 1 azione" : $" · {n} azioni");
+    public string Info => StateText + (Profile.AllActions().Count() is var n && n == 1 ? "  ·  1 azione" : $"  ·  {n} azioni");
 
     public ProfileRow(Profile p) => Profile = p;
 
@@ -78,7 +78,7 @@ public sealed class MatcherRow(ProcessMatcher m, Profile profile, Action changed
     }
 }
 
-/// <summary>Azione nella bozza: testo compatto, spunta di ripristino ed editor quando è aperta.</summary>
+/// <summary>Azione nella bozza: testo compatto, linea di ripristino ed editor quando è aperta.</summary>
 public sealed class ActionRow(ActionItem a, ProfileEvent ev, ProfilesPage page) : Observable
 {
     private readonly ActionRegistry _registry = page.Registry;
@@ -88,7 +88,12 @@ public sealed class ActionRow(ActionItem a, ProfileEvent ev, ProfilesPage page) 
     public ActionItem Item => a;
     public ProfileEvent Event => ev;
     public string Title => Handler?.ShortTitle ?? a.Type;
-    public string DevicePart => Description.Device is { Length: > 0 } d ? " · " + d : "";
+    public string Device => Description.Device;
+    public string FullValue => Description.Value;
+    /// <summary>Di un'impostazione si legge prima il valore, poi i dettagli: «1680 × 1050» e «Hz massimi · stirata».</summary>
+    public string Value => Handler is ISettingHandler ? FullValue.Split(" · ")[0] : FullValue;
+    public string ValueRest => FullValue.Length > Value.Length ? FullValue[(Value.Length + 3)..].Replace(" · ", ", ") : "";
+    public string DevicePart => Description.Device is { Length: > 0 } d ? "  ·  " + d : "";
     public string ValuePart => Description.Value is { Length: > 0 } v ? " · " + (v.Length > 60 ? v[..59] + "…" : v) : "";
     public string Summary => Title + DevicePart + ValuePart;
     public string Blocked => _registry.Blocked(page.Draft!, a) ?? "";
@@ -97,7 +102,7 @@ public sealed class ActionRow(ActionItem a, ProfileEvent ev, ProfilesPage page) 
     public string Notes => string.Join(". ", new[] { Error, Blocked, Conflict, Extra }.Where(x => x.Length > 0));
     public bool Enabled { get => a.Enabled; set { if (a.Enabled == value) return; a.Enabled = value; page.Touched(); } }
 
-    // ---- Ripristino: una sola spunta, accanto al valore ----
+    // ---- Ripristino: la linea accanto al valore ----
 
     public bool HasRestore => Handler is ISettingHandler && ev is ProfileEvent.Start or ProfileEvent.Focus;
 
@@ -113,9 +118,13 @@ public sealed class ActionRow(ActionItem a, ProfileEvent ev, ProfilesPage page) 
         }
     }
 
-    public string RestoreText => a.Restore == RestoreMode.Explicit
-        ? (ev == ProfileEvent.Focus ? "All'uscita: " : "Alla chiusura: ") + RestoreValue
-        : ev == ProfileEvent.Focus ? "Ripristina all'uscita" : "Ripristina alla chiusura";
+    /// <summary>Dove finisce la linea: in basso se torna com'era, a metà se torna a un valore scelto, in alto se resta.</summary>
+    public double Back => a.Restore switch { RestoreMode.Previous => 1, RestoreMode.Explicit => 0.5, _ => 0 };
+    /// <summary>Programmi e file aperti non si annullano.</summary>
+    public bool Stays => ev == ProfileEvent.Start && a.Type is "app.launch" or "system.run" or "system.open";
+    public string RestoreName => ev == ProfileEvent.Focus ? "Ripristina all'uscita" : "Ripristina alla chiusura";
+    public string RestoreText => a.Restore switch { RestoreMode.Keep => "Resta così", RestoreMode.Explicit => "Torna a " + RestoreValue.Split(" · ")[0], _ => "Torna com'era" };
+    public string RestoreTip => RestoreName + (a.Restore switch { RestoreMode.Keep => ": spento, il nuovo valore resta", RestoreMode.Explicit => ": torna a " + RestoreValue, _ => ": torna al valore precedente" });
 
     public string RestoreValue => a.RestoreParams is not null && Handler is { } h ? h.Describe(ActionRegistry.MergeRestore(h, a)).Value : "";
 

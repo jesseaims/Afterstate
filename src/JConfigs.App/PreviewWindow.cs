@@ -17,7 +17,7 @@ public sealed class PreviewWindow : Window
     private readonly Profile _profile;
     private readonly ProfileEvent _event;
     private readonly StackPanel _lines = new();
-    private readonly TextBlock _message = new() { Style = Ui.Style("Hint"), Foreground = Ui.Brush("Text"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+    private readonly TextBlock _message = new() { Style = Ui.Style("Hint"), Foreground = Ui.Brush("Text"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
     private readonly Button _run = new() { Style = Ui.Style("Primary"), Content = "Avvia prova" };
     private readonly Button _keep = new() { Content = "Va bene, mantieni", Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 8, 0) };
     private readonly Button _close = new() { Content = "Chiudi", Margin = new Thickness(0, 0, 8, 0) };
@@ -39,13 +39,13 @@ public sealed class PreviewWindow : Window
         Ui.Dialog(this, owner);
         AutomationProperties.SetLiveSetting(_message, AutomationLiveSetting.Assertive);
 
-        var body = new StackPanel { Margin = new Thickness(24, 18, 24, 14) };
-        body.Children.Add(new TextBlock { Text = profile.Name, Style = Ui.Style("H1"), FontSize = 20, TextTrimming = TextTrimming.CharacterEllipsis });
+        var body = new StackPanel { Margin = new Thickness(24, 20, 24, 16) };
+        body.Children.Add(new TextBlock { Text = profile.Name, Style = Ui.Style("H1"), FontSize = 24, TextTrimming = TextTrimming.CharacterEllipsis });
         body.Children.Add(Ui.Text($"{ActionRegistry.EventName(ev)}. Ecco cosa cambierebbe adesso. La prova applica le impostazioni e le annulla dopo {ConfirmSeconds} secondi se non confermi.", top: 4));
-        body.Children.Add(new ScrollViewer { Content = _lines, MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 14, 0, 0), Focusable = false });
+        body.Children.Add(new ScrollViewer { Content = _lines, MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 16, 0, 0), Focusable = false });
         if (profile.ActionsFor(ev).Exists(a => a.Enabled && host.Registry.Find(a.Type) is ICommandHandler && host.Registry.Blocked(profile, a) is null))
         {
-            _commands = new CheckBox { Content = profile.NeedsReview ? "Programmi e comandi esclusi: il profilo va prima esaminato" : "Esegui anche programmi, notifiche e comandi (non si annullano)", IsEnabled = !profile.NeedsReview, Margin = new Thickness(0, 14, 0, 0) };
+            _commands = new CheckBox { Content = profile.NeedsReview ? "Programmi e comandi esclusi: il profilo va prima esaminato" : "Esegui anche programmi, notifiche e comandi (non si annullano)", IsEnabled = !profile.NeedsReview, Margin = new Thickness(0, 16, 0, 0) };
             body.Children.Add(_commands);
         }
 
@@ -55,7 +55,7 @@ public sealed class PreviewWindow : Window
         var bar = new DockPanel();
         bar.Children.Add(buttons);
         bar.Children.Add(_message);
-        var footer = new Border { Child = bar, BorderBrush = Ui.Brush("Line"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(24, 14, 24, 14) };
+        var footer = new Border { Child = bar, BorderBrush = Ui.Brush("Line"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(24, 16, 24, 16) };
         var root = new DockPanel();
         DockPanel.SetDock(footer, Dock.Bottom);
         root.Children.Add(footer);
@@ -74,18 +74,18 @@ public sealed class PreviewWindow : Window
     {
         _lines.Children.Clear();
         var lines = await _host.Engine.PreviewAsync(_profile, _event);
-        if (lines.Count == 0) { _lines.Children.Add(Ui.Text("Questa sezione non ha azioni.")); _run.IsEnabled = false; return; }
+        if (lines.Count == 0) { _lines.Children.Add(Ui.Text("Questa sezione non ha azioni")); _run.IsEnabled = false; return; }
         foreach (var l in lines)
         {
-            var grid = new Grid { Margin = new Thickness(0, 9, 12, 9) };
+            var grid = new Grid { Margin = new Thickness(0, 12, 12, 12) };
             grid.ColumnDefinitions.Add(new() { Width = new GridLength(5, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new() { Width = new GridLength(6, GridUnitType.Star) });
             var left = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-            left.Children.Add(new TextBlock { Text = l.Title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            left.Children.Add(new TextBlock { Text = l.Title, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
             left.Children.Add(Ui.Text(l.Device, top: 2));
             var right = new StackPanel();
-            right.Children.Add(new TextBlock { Text = l.Current.Length > 0 ? $"{l.Current}  →  {l.Next}" : l.Next, Style = Ui.Style("Code"), TextWrapping = TextWrapping.Wrap });
-            if (l.Note.Length > 0) { var n = Ui.Text(l.Note, top: 3); if (l.Problem) n.Foreground = Ui.Brush("RedBright"); right.Children.Add(n); }
+            right.Children.Add(new TextBlock { Text = l.Current.Length > 0 ? $"{l.Current}  →  {l.Next}" : l.Next, Style = Ui.Style("Code"), FontSize = 13, TextWrapping = TextWrapping.Wrap });
+            if (l.Note.Length > 0) { var n = Ui.Text(l.Note, top: 4); if (l.Problem) n.Foreground = Ui.Brush("Danger"); right.Children.Add(n); }
             Grid.SetColumn(right, 1);
             grid.Children.Add(left);
             grid.Children.Add(right);

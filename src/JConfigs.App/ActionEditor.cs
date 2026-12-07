@@ -38,7 +38,7 @@ public sealed class ParamForm : StackPanel
             case ParamKind.Toggle:
                 var check = new CheckBox { Content = new TextBlock { Text = s.Label, TextWrapping = TextWrapping.Wrap }, IsChecked = v.Bool(s.Key) };
                 _collect.Add(o => o[s.Key] = check.IsChecked == true);
-                check.Margin = new Thickness(0, 14, 0, 0);
+                check.Margin = new Thickness(0, 16, 0, 0);
                 Children.Add(check);
                 AddHelp(s);
                 return;
@@ -78,12 +78,12 @@ public sealed class ParamForm : StackPanel
                 break;
         }
         AutomationProperties.SetName(control, s.Label);
-        Children.Add(new TextBlock { Text = s.Label, Style = Ui.Style("Label"), Margin = new Thickness(0, 14, 0, 6) });
+        Children.Add(new TextBlock { Text = s.Label, Style = Ui.Style("Label"), Margin = new Thickness(0, 16, 0, 8) });
         Children.Add(control);
         AddHelp(s);
     }
 
-    private void AddHelp(ParamSpec s) { if (s.Help.Length > 0) Children.Add(Ui.Text(s.Help, top: 5)); }
+    private void AddHelp(ParamSpec s) { if (s.Help.Length > 0) Children.Add(Ui.Text(s.Help, top: 4)); }
 
     /// <summary>Un dispositivo scollegato resta selezionabile, per non perdere la configurazione.</summary>
     private static List<Option> Known(List<Option> options, string value, string label)
@@ -152,7 +152,7 @@ public sealed class ParamForm : StackPanel
     {
         var start = v.OptInt(s.Key);
         var panel = new DockPanel();
-        var on = new CheckBox { IsChecked = start is not null, ToolTip = "Cambia il volume", Margin = new Thickness(0, 0, 14, 0) };
+        var on = new CheckBox { IsChecked = start is not null, ToolTip = "Cambia il volume", Margin = new Thickness(0, 0, 16, 0) };
         var value = new TextBlock { Style = Ui.Style("Code"), Width = 46, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         var slider = new Slider { Minimum = 0, Maximum = 100, Value = start ?? 50, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, LargeChange = 10 };
         void Update() { slider.IsEnabled = on.IsChecked == true; value.Text = slider.IsEnabled ? $"{slider.Value:0}%" : "—"; }
@@ -235,7 +235,7 @@ public sealed class ActionForm : StackPanel
     private readonly TextBox _delay, _priority;
     private readonly CheckBox _proceed;
     private readonly StackPanel _conditionList = new();
-    private readonly TextBlock _error = new() { Style = Ui.Style("Hint"), Foreground = Ui.Brush("RedBright"), Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly TextBlock _error = new() { Style = Ui.Style("Hint"), Foreground = Ui.Brush("Danger"), Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
     private readonly Window _owner;
     private string _last = "";
     private bool _ready;
@@ -248,7 +248,7 @@ public sealed class ActionForm : StackPanel
     {
         (_owner, _action, _event) = (owner, action, ev);
         var h = host.Registry.Find(action.Type)!;
-        Margin = new Thickness(34, 2, 12, 16);
+        Margin = new Thickness(36, 4, 12, 16);
         if (blocked is not null) Children.Add(Notice(blocked + ". L'azione resta salvata ma non viene eseguita. Spegni la modalità nel profilo per usarla."));
         if (h.Help.Length > 0) Children.Add(Ui.Text(h.Help, top: 4));
         if (blocked is null && h.Experimental && !(h.Type == "display.scale" ? host.Settings.ExperimentalDisplayScale : host.Settings.ExperimentalDefaultDevice))
@@ -259,11 +259,11 @@ public sealed class ActionForm : StackPanel
 
         if (h is ISettingHandler && ev is ProfileEvent.Start or ProfileEvent.Focus)
         {
-            var restore = new StackPanel { Margin = new Thickness(0, 18, 0, 0) };
+            var restore = new StackPanel { Margin = new Thickness(0, 20, 0, 0) };
             restore.Children.Add(Ui.Text(ev == ProfileEvent.Focus ? "Uscendo dal primo piano torna" : "Alla chiusura torna", "Label"));
             _previous = new RadioButton { Content = "Al valore precedente", IsChecked = action.Restore != RestoreMode.Explicit };
             _explicit = new RadioButton { Content = "A un valore scelto da me", IsChecked = action.Restore == RestoreMode.Explicit };
-            _restoreForm = new ParamForm(owner, h.Specs.Where(s => !s.IsTarget), action.RestoreParams ?? action.Params, () => _form.Monitor) { Margin = new Thickness(25, -8, 0, 4) };
+            _restoreForm = new ParamForm(owner, h.Specs.Where(s => !s.IsTarget), action.RestoreParams ?? action.Params, () => _form.Monitor) { Margin = new Thickness(24, -8, 0, 4) };
             restore.Children.Add(_previous);
             restore.Children.Add(_explicit);
             restore.Children.Add(_explicitFold = new Fold { Child = _restoreForm });
@@ -280,10 +280,10 @@ public sealed class ActionForm : StackPanel
         if (h is ISettingHandler) numbers.Children.Add(Field("Priorità nei conflitti (0–100)", _priority));
         var add = new Button { Content = "Aggiungi condizione", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 0) };
         add.Click += (_, _) => AddConditionMenu(add);
-        _proceed = new CheckBox { Content = new TextBlock { Text = "Se fallisce, prosegui con le azioni successive", TextWrapping = TextWrapping.Wrap }, IsChecked = action.ContinueOnError, Margin = new Thickness(0, 14, 0, 0), ToolTip = "Se è spento, un errore annulla anche le modifiche già fatte da questa sequenza" };
-        var advanced = new StackPanel { Margin = new Thickness(22, 12, 0, 0) };
+        _proceed = new CheckBox { Content = new TextBlock { Text = "Se fallisce, prosegui con le azioni successive", TextWrapping = TextWrapping.Wrap }, IsChecked = action.ContinueOnError, Margin = new Thickness(0, 16, 0, 0), ToolTip = "Se è spento, un errore annulla anche le modifiche già fatte da questa sequenza" };
+        var advanced = new StackPanel { Margin = new Thickness(24, 12, 0, 0) };
         foreach (var e in new UIElement[] { numbers, Ui.Text("Condizioni", "Label", 4), _conditionList, add, _proceed }) advanced.Children.Add(e);
-        var fold = new Expander { Header = new TextBlock { Text = "Opzioni avanzate", FontWeight = FontWeights.SemiBold, FontSize = 12 }, Content = advanced, Margin = new Thickness(0, 18, 0, 0) };
+        var fold = new Expander { Header = new TextBlock { Text = "Opzioni avanzate", FontWeight = FontWeights.Medium, FontSize = 13 }, Content = advanced, Margin = new Thickness(0, 20, 0, 0) };
         AutomationProperties.SetName(fold, "Opzioni avanzate");
         body.Children.Add(fold);
         body.Children.Add(_error);
@@ -301,7 +301,7 @@ public sealed class ActionForm : StackPanel
         _ready = true;
     }
 
-    /// <summary>La spunta «Ripristina» sta nella riga: qui si sceglie solo a quale valore.</summary>
+    /// <summary>Se ripristinare si decide con la linea nella riga: qui si sceglie solo a quale valore.</summary>
     public void SyncRestore()
     {
         if (_restoreFold is null) return;
@@ -346,7 +346,7 @@ public sealed class ActionForm : StackPanel
         Changed?.Invoke();
     }
 
-    private static Border Notice(string text) => new() { Style = Ui.Style("Notice"), Margin = new Thickness(0, 6, 0, 6), Child = Ui.Text(text) };
+    private static Border Notice(string text) => new() { Style = Ui.Style("Notice"), Margin = new Thickness(0, 8, 0, 8), Child = Ui.Text(text) };
 
     private static TextBox Number(string text, string name)
     {
@@ -357,7 +357,7 @@ public sealed class ActionForm : StackPanel
 
     private static StackPanel Field(string label, UIElement control)
     {
-        var p = new StackPanel { Margin = new Thickness(0, 0, 28, 12) };
+        var p = new StackPanel { Margin = new Thickness(0, 0, 24, 12) };
         p.Children.Add(new TextBlock { Text = label, Style = Ui.Style("Label") });
         p.Children.Add(control);
         return p;
@@ -415,7 +415,7 @@ public sealed class ActionPicker : Window
         Width = 560;
         Height = 620;
         Ui.Dialog(this, owner);
-        var search = new TextBox { Tag = "Cerca, per esempio volume o schermo", Margin = new Thickness(0, 12, 0, 8) };
+        var search = new TextBox { Tag = "Cerca volume, schermo, mouse", Margin = new Thickness(0, 16, 0, 12) };
         AutomationProperties.SetName(search, "Cerca azioni");
         var list = new ListBox();
         AutomationProperties.SetName(list, "Azioni disponibili");
@@ -436,16 +436,16 @@ public sealed class ActionPicker : Window
                 }
             }
             if (Match("Profilo tastiera Wooting", "App Linking Wootility")) { Header("Tastiera"); Add("Profilo tastiera Wooting", "Si cambia con App Linking di Wootility. Apre la guida.", "wooting", false); }
-            if (list.Items.Count == 0) list.Items.Add(new ListBoxItem { Content = Ui.Text("Nessuna azione corrisponde alla ricerca."), IsEnabled = false });
+            if (list.Items.Count == 0) list.Items.Add(new ListBoxItem { Content = Ui.Text("Nessuna azione corrisponde alla ricerca"), IsEnabled = false });
             list.SelectedItem = words.Length > 0 ? list.Items.Cast<ListBoxItem>().FirstOrDefault(i => i.IsEnabled && i.Tag is not null) : null;
         }
 
-        void Header(string text) => list.Items.Add(new ListBoxItem { Content = new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Ui.Brush("Muted") }, IsEnabled = false, Focusable = false, Margin = new Thickness(0, 4, 0, -6) });
+        void Header(string text) => list.Items.Add(new ListBoxItem { Content = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeights.Medium, Foreground = Ui.Brush("Muted") }, IsEnabled = false, Focusable = false, Margin = new Thickness(4, 8, 0, -4) });
 
         void Add(string title, string help, object? tag, bool blocked)
         {
             var p = new StackPanel();
-            p.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, Foreground = Ui.Brush(blocked ? "Faint" : "Text") });
+            p.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.Medium, Foreground = Ui.Brush(blocked ? "Faint" : "Text") });
             if (help.Length > 0) { var t = Ui.Text(help, top: 2); if (blocked) t.Foreground = Ui.Brush("Amber"); p.Children.Add(t); }
             var item = new ListBoxItem { Content = p, Tag = tag, IsEnabled = !blocked };
             AutomationProperties.SetName(item, title);
@@ -474,14 +474,14 @@ public sealed class ActionPicker : Window
         var ok = new Button { Content = "Aggiungi", Style = Ui.Style("Primary"), IsDefault = true, Margin = new Thickness(8, 0, 0, 0), IsEnabled = false };
         list.SelectionChanged += (_, _) => ok.IsEnabled = (list.SelectedItem as ListBoxItem)?.Tag is not null;
         ok.Click += (_, _) => Accept(list.SelectedItem as ListBoxItem);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         buttons.Children.Add(new Button { Content = "Annulla", IsCancel = true });
         buttons.Children.Add(ok);
         var head = new StackPanel();
-        head.Children.Add(new TextBlock { Text = "Aggiungi azione", Style = Ui.Style("H1"), FontSize = 20 });
-        head.Children.Add(Ui.Text(ActionRegistry.EventName(ev), top: 3));
+        head.Children.Add(new TextBlock { Text = "Aggiungi azione", Style = Ui.Style("H1"), FontSize = 24 });
+        head.Children.Add(Ui.Text(ActionRegistry.EventName(ev), top: 4));
         head.Children.Add(search);
-        var root = new DockPanel { Margin = new Thickness(22, 18, 22, 18) };
+        var root = new DockPanel { Margin = new Thickness(24, 20, 24, 20) };
         DockPanel.SetDock(head, Dock.Top);
         DockPanel.SetDock(buttons, Dock.Bottom);
         root.Children.Add(head);
@@ -518,8 +518,8 @@ public sealed class ProcessPicker : Window
         Width = 660;
         Height = 560;
         Ui.Dialog(this, owner);
-        var root = new DockPanel { Margin = new Thickness(22, 18, 22, 18) };
-        var search = new TextBox { Tag = "Cerca per nome, titolo o percorso", Margin = new Thickness(0, 12, 0, 8) };
+        var root = new DockPanel { Margin = new Thickness(24, 20, 24, 20) };
+        var search = new TextBox { Tag = "Cerca per nome, titolo o percorso", Margin = new Thickness(0, 16, 0, 12) };
         AutomationProperties.SetName(search, "Cerca processi");
         var list = new ListBox();
         AutomationProperties.SetName(list, "Processi");
@@ -533,8 +533,8 @@ public sealed class ProcessPicker : Window
             foreach (var r in rows.Where(r => q.Length == 0 || r.Info.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || r.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase) || r.Path.Contains(q, StringComparison.OrdinalIgnoreCase)))
             {
                 var p = new StackPanel();
-                p.Children.Add(new TextBlock { Text = r.Info.Name + (r.Title.Length > 0 ? " · " + r.Title : ""), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-                p.Children.Add(new TextBlock { Text = r.Path, Style = Ui.Style("Code"), Foreground = Ui.Brush("Muted"), FontSize = 11, Margin = new Thickness(0, 2, 0, 0) });
+                p.Children.Add(new TextBlock { Text = r.Info.Name + (r.Title.Length > 0 ? " · " + r.Title : ""), FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
+                p.Children.Add(new TextBlock { Text = r.Path, Style = Ui.Style("Code"), Foreground = Ui.Brush("Muted"), FontSize = 12, Margin = new Thickness(0, 2, 0, 0) });
                 var item = new ListBoxItem { Content = p, Tag = r.Info };
                 AutomationProperties.SetName(item, r.Info.Name + " " + r.Title);
                 item.MouseDoubleClick += (_, _) => Accept();
@@ -552,10 +552,10 @@ public sealed class ProcessPicker : Window
         search.TextChanged += (_, _) => Fill();
         list.SelectionChanged += (_, _) => ok.IsEnabled = list.SelectedItem is not null;
         ok.Click += (_, _) => Accept();
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         buttons.Children.Add(new Button { Content = "Annulla", IsCancel = true });
         buttons.Children.Add(ok);
-        var title = new TextBlock { Text = "Processi aperti", Style = Ui.Style("H1"), FontSize = 20 };
+        var title = new TextBlock { Text = "Processi aperti", Style = Ui.Style("H1"), FontSize = 24 };
         DockPanel.SetDock(title, Dock.Top);
         DockPanel.SetDock(search, Dock.Top);
         DockPanel.SetDock(buttons, Dock.Bottom);

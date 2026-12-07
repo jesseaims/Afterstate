@@ -28,9 +28,9 @@ public static class Ui
 
     public static (string Text, Brush Color) State(ProfileState s) => s switch
     {
-        ProfileState.Active => ("Applicato", Brush("Green")),
-        ProfileState.Applying => ("In applicazione", Brush("Green")),
-        ProfileState.Failed => ("Errore", Brush("RedBright")),
+        ProfileState.Active => ("Applicato", Brush("Accent")),
+        ProfileState.Applying => ("In applicazione", Brush("Accent")),
+        ProfileState.Failed => ("Errore", Brush("Danger")),
         ProfileState.Held => ("Fermo", Brush("Amber")),
         ProfileState.NeedsReview => ("Da esaminare", Brush("Amber")),
         ProfileState.Paused => ("Sospeso", Brush("Amber")),
@@ -39,13 +39,16 @@ public static class Ui
         _ => ("Disabilitato", Brush("ControlLine")),
     };
 
-    public static TextBlock Text(string text, string style = "Hint", double top = 0) => new() { Text = text, Style = Style(style), Margin = new Thickness(0, top, 0, style == "Label" ? 6 : 0), TextWrapping = TextWrapping.Wrap };
+    public static TextBlock Text(string text, string style = "Hint", double top = 0) => new() { Text = style == "Hint" ? Bare(text) : text, Style = Style(style), Margin = new Thickness(0, top, 0, style == "Label" ? 8 : 0), TextWrapping = TextWrapping.Wrap };
+
+    /// <summary>Una frase sola sta senza punto finale, un paragrafo lo tiene.</summary>
+    private static string Bare(string text) => text.EndsWith('.') && !text.Contains(". ") ? text[..^1] : text;
 
     /// <summary>Barra del titolo scura, coerente con lo sfondo. Le cornici restano quelle di Windows.</summary>
     public static void DarkTitle(Window w) => w.SourceInitialized += (_, _) =>
     {
         var h = new WindowInteropHelper(w).Handle;
-        int dark = 1, color = 0x0B0909;
+        int dark = 1, color = 0x100F0F;
         DwmSetWindowAttribute(h, 20, ref dark, 4);
         DwmSetWindowAttribute(h, 35, ref color, 4);
     };
@@ -99,7 +102,7 @@ public static class Ui
         bool? result = null;
         var w = new Window { Title = "Modifiche non salvate", Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize };
         Dialog(w, owner);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 22, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 24, 0, 0) };
         var save = new Button { Content = "Salva", Style = Style("Primary"), IsDefault = true, Margin = new Thickness(8, 0, 0, 0) };
         var discard = new Button { Content = "Scarta", Margin = new Thickness(8, 0, 0, 0) };
         save.Click += (_, _) => { result = true; w.Close(); };
@@ -109,7 +112,7 @@ public static class Ui
         buttons.Children.Add(save);
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         panel.Children.Add(Text($"Salvare le modifiche a «{name}»?", "H2"));
-        panel.Children.Add(Text("Se le scarti, il profilo torna all'ultima versione salvata.", top: 10));
+        panel.Children.Add(Text("Se le scarti, il profilo torna all'ultima versione salvata.", top: 8));
         panel.Children.Add(buttons);
         w.Content = panel;
         w.Loaded += (_, _) => save.Focus();
@@ -120,7 +123,7 @@ public static class Ui
     public static bool Confirm(Window owner, string title, string text, string action, string? cancel = "Annulla")
     {
         var ok = new Button { Content = action, Style = Style("Primary"), IsDefault = cancel is null, Margin = new Thickness(8, 0, 0, 0) };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 22, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 24, 0, 0) };
         var w = new Window { Title = title, Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize };
         Dialog(w, owner);
         if (cancel is not null) buttons.Children.Add(new Button { Content = cancel, IsCancel = true });
@@ -128,7 +131,7 @@ public static class Ui
         ok.Click += (_, _) => w.DialogResult = true;
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         panel.Children.Add(Text(title, "H2"));
-        panel.Children.Add(new ScrollViewer { Content = Text(text), MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 0), Focusable = false });
+        panel.Children.Add(new ScrollViewer { Content = Text(text), MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 0), Focusable = false });
         panel.Children.Add(buttons);
         w.Content = panel;
         w.Loaded += (_, _) => buttons.Children[0].Focus(); // se si può annullare, Invio non conferma per sbaglio

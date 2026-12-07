@@ -48,14 +48,15 @@ public partial class MainWindow : Window
         bool compact = ActualWidth < 1000;
         if (compact == _compact) return;
         _compact = compact;
-        RailColumn.Width = new GridLength(compact ? 62 : 228);
-        Rail.Margin = compact ? new Thickness(8, 20, 8, 16) : new Thickness(14, 20, 14, 16);
-        Logo.Width = Logo.Height = compact ? 45 : 72;
+        RailColumn.Width = new GridLength(compact ? 60 : 240);
+        Rail.Margin = new Thickness(compact ? 10 : 16, 16, compact ? 9 : 16, 16);
+        Logo.Width = Logo.Height = compact ? 40 : 72;
+        StatusDot.Margin = new Thickness(compact ? 16 : 4, 0, 8, 0);
         AppName.Visibility = StatusText.Visibility = StatusDetail.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         Refresh();
     }
 
-    private object Label(string text, string glyph) => _compact ? new TextBlock { Text = glyph, Style = Ui.Style("Glyph"), FontWeight = FontWeights.Normal } : text;
+    private object Label(string text, string glyph) => _compact ? new TextBlock { Text = glyph, Style = Ui.Style("Glyph") } : text;
 
     /// <summary>Unisce gli aggiornamenti ravvicinati in uno solo.</summary>
     private void Queue()
@@ -69,7 +70,7 @@ public partial class MainWindow : Window
         bool paused = _host.Settings.Paused;
         var applied = _host.Engine.Status.Where(s => s.State is ProfileState.Active or ProfileState.Applying).Select(s => s.Name).ToList();
         int waiting = _host.Engine.Status.Count(s => s.State == ProfileState.Waiting);
-        StatusDot.Fill = Ui.Brush(paused ? "Amber" : "Green");
+        StatusDot.Fill = Ui.Brush(paused ? "Amber" : "Accent");
         StatusText.Text = paused ? "Automazioni sospese" : "Monitoraggio attivo";
         int idle = _host.Engine.Status.Count(s => s.State == ProfileState.Idle);
         StatusDetail.Text = paused ? "Nessun profilo verrà applicato" : applied.Count > 0 ? "Applicati: " + string.Join(", ", applied)

@@ -1,0 +1,176 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using JConfiguration.Core;
+
+namespace JConfiguration.App;
+
+/// <summary>Voce dell'elenco a sinistra: icona, nome, stato e numero di azioni.</summary>
+public sealed class ProfileRow : Observable
+{
+    public Profile Profile { get; }
+    public string Name => Profile.Name;
+    public string Letter => Icon is null && Name.Length > 0 ? Name[..1].ToUpperInvariant() : "";
+    public ImageSource? Icon { get; private set; }
+    public ProfileState State { get; private set; }
+    public string StateText { get; private set; } = "";
+    public Brush Color { get; private set; } = Brushes.Gray;
+    public string Reason { get; private set; } = "";
+    public string Info => StateText + (Profile.AllActions().Count() is var n && n == 1 ? " · 1 azione" : $" · {n} azioni");
+
+    public ProfileRow(Profile p) => Profile = p;
+
+    public async Task LoadIcon()
+    {
+        Icon = await AppIcons.For(Profile);
+        RaiseAll();
+    }
+
+    public void Update(ProfileStatus? s)
+    {
+        State = Profile.NeedsReview ? ProfileState.NeedsReview : !Profile.Enabled ? ProfileState.Disabled : s?.State is null or ProfileState.Disabled ? ProfileState.Waiting : s.State;
+        (StateText, Color) = Ui.State(State);
+        Reason = s is not null && s.State == State ? s.Reason : "";
+        RaiseAll();
+    }
+}
+
+/// <summary>Eseguibile associato al profilo.</summary>
+public sealed class MatcherRow(ProcessMatcher m, Profile profile, Action changed) : Observable
+{
+    public ProcessMatcher Matcher => m;
+    public string[] Kinds { get; } = ["Percorso completo", "Nome"];
+    public string[] Scopes { get; } = ["Questa applicazione", "Solo i processi che avvia", "App e processi che avvia"];
+
+    public int Kind
+    {
+        get => (int)m.Kind;
+        set
+        {
+            if (value < 0 || value == (int)m.Kind) return;
+            m.Kind = (MatchKind)value;
+            if (m.Kind == MatchKind.Name && m.Value.Contains('\\'))
+            {
+                if (profile.IconPath.Length == 0) profile.IconPath = m.Value;
+                m.Value = Path.GetFileName(m.Value);
+            }
+            Raise(nameof(Value));
+            Commit();
+        }
+    }
+
+    // Gli spazi si tolgono al salvataggio: farlo mentre si scrive impedirebbe nomi come «ROB RUN.exe».
+    public string Value { get => m.Value; set { if (value == m.Value) return; m.Value = value.Replace("\"", ""); Commit(); } }
+    public int Scope { get => (int)m.Scope; set { if (value < 0 || value == (int)m.Scope) return; m.Scope = (MatchScope)value; Commit(); } }
+    public string ChildName { get => m.ChildName; set { if (value == m.ChildName) return; m.ChildName = value; Commit(); } }
+    public bool HasChild => m.Scope != MatchScope.ProcessOnly;
+
+    public string Warning =>
+        m.Value.Trim().Length == 0 ? "Indica un eseguibile" :
+        m.Kind == MatchKind.FullPath && !File.Exists(m.Value.Trim()) ? "Il file non esiste in questa posizione. Scegli di nuovo l'.exe oppure passa a «Nome»." :
+        m.Kind == MatchKind.Name && ProcessTracker.SameName(m.Value, "javaw") && m.Scope == MatchScope.ProcessOnly ? "Corrisponde a qualunque programma Java. Meglio indicare il launcher e «Solo i processi che avvia»." : "";
+
+    private void Commit()
+    {
+        Raise(nameof(HasChild));
+        Raise(nameof(Warning));
+        changed();
+    }
+}
+
+/// <summary>Azione nella bozza: testo compatto, spunta di ripristino ed editor quando è aperta.</summary>
+public sealed class ActionRow(ActionItem a, ProfileEvent ev, ProfilesPage page) : Observable
+{
+    private readonly ActionRegistry _registry = page.Registry;
+    private IActionHandler? Handler => _registry.Find(a.Type);
+    private ActionSummary Description => Handler?.Describe(a.Params) ?? new("", "");
+
+    public ActionItem Item => a;
+    public ProfileEvent Event => ev;
+    public string Title => Handler?.ShortTitle ?? a.Type;
+    public string DevicePart => Description.Device is { Length: > 0 } d ? " · " + d : "";
+    public string ValuePart => Description.Value is { Length: > 0 } v ? " · " + (v.Length > 60 ? v[..59] + "…" : v) : "";
+    public string Summary => Title + DevicePart + ValuePart;
+    public string Blocked => _registry.Blocked(page.Draft!, a) ?? "";
+    public string Error => Blocked.Length == 0 && _registry.Validate(a) is { Count: > 0 } e ? e[0] : "";
+    public double Dim => a.Enabled && Blocked.Length == 0 ? 1 : 0.6;
+    public string Notes => string.Join(". ", new[] { Error, Blocked, Conflict, Extra }.Where(x => x.Length > 0));
+    public bool Enabled { get => a.Enabled; set { if (a.Enabled == value) return; a.Enabled = value; page.Touched(); } }
+
+    // ---- Ripristino: una sola spunta, accanto al valore ----
+
+    public bool HasRestore => Handler is ISettingHandler && ev is ProfileEvent.Start or ProfileEvent.Focus;
+
+    public bool RestoreOn
+    {
+        get => a.Restore != RestoreMode.Keep;
+        set
+        {
+            if (value == RestoreOn) return;
+            a.Restore = !value ? RestoreMode.Keep : a.RestoreParams is null ? RestoreMode.Previous : RestoreMode.Explicit;
+            Editor?.SyncRestore();
+            page.Touched();
+        }
+    }
+
+    public string RestoreText => a.Restore == RestoreMode.Explicit
+        ? (ev == ProfileEvent.Focus ? "All'uscita: " : "Alla chiusura: ") + RestoreValue
+        : ev == ProfileEvent.Focus ? "Ripristina all'uscita" : "Ripristina alla chiusura";
+
+    public string RestoreValue => a.RestoreParams is not null && Handler is { } h ? h.Describe(ActionRegistry.MergeRestore(h, a)).Value : "";
+
+    public string Conflict => string.Join(". ", _registry.Conflicts(page.ProfilesWithDraft(), page.Draft!, a).Select(c =>
+        $"Anche «{c.Other.Name}» (priorità {c.Priority}) agisce qui: " + (c.OtherWins ? "se sono aperti insieme ha la precedenza" : "se sono aperti insieme la precedenza è di questo profilo")));
+
+    public string Extra
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (a.DelayMs > 0) parts.Add($"dopo {a.DelayMs / 1000.0:0.#} s");
+            if (a.Priority is { } n) parts.Add($"priorità {n}");
+            foreach (var c in a.Conditions) parts.Add("solo se " + ConditionText(c));
+            if (a.ContinueOnError) parts.Add("prosegue in caso di errore");
+            return string.Join(" · ", parts);
+        }
+    }
+
+    // ---- Editor ----
+
+    public ActionForm? Editor { get; private set; }
+    public bool IsOpen => Editor is not null;
+    /// <summary>L'ultimo editor aperto: resta visibile finché la riga non ha finito di chiudersi.</summary>
+    public ActionForm? Form { get; private set; }
+
+    public void Open(Window owner, AppHost host)
+    {
+        if (Handler is null) return;
+        Form = Editor = new ActionForm(owner, host, page.Draft!, a, ev, Blocked.Length > 0 ? Blocked : null);
+        Editor.Changed += page.Touched;
+        RaiseAll();
+    }
+
+    public void Close() { Editor?.Retire(); Editor = null; RaiseAll(); }
+
+    public static string ConditionText(ActionCondition c)
+    {
+        var what = c.Label.Length > 0 ? c.Label : c.Target;
+        return c.Type switch
+        {
+            ConditionType.MonitorConnected => $"{what} {(c.Negate ? "non è" : "è")} collegato",
+            ConditionType.AudioDeviceAvailable => $"{what} {(c.Negate ? "non è" : "è")} disponibile",
+            _ => $"{what} {(c.Negate ? "non è" : "è")} in esecuzione",
+        };
+    }
+}
+
+public sealed record SectionRow(ProfileEvent Event, string Name, string Hint, System.Collections.ObjectModel.ObservableCollection<ActionRow> Actions)
+{
+    public bool HasActions => Actions.Count > 0;
+}
+
+/// <summary>Ripristino riepilogato in «Alla chiusura». Appartiene all'azione di avvio, non è un'azione a sé.</summary>
+public sealed record RestoreRow(string What, string Device, string Then, ActionItem Item)
+{
+    public string Full => What + Device + Then;
+}

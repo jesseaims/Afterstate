@@ -134,24 +134,24 @@ Ogni impostazione di ogni dispositivo è decisa separatamente: un profilo può c
 
 ## Compilare e provare
 
-Serve l'SDK .NET 8 o successivo. Dalla cartella del progetto:
+Serve l'[SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) o successivo. Dalla cartella del progetto:
 
 ```powershell
 dotnet test tests/JConfiguration.Tests
 dotnet publish src/JConfiguration.App -c Release -o dist -p:PublishSingleFile=true -p:DebugType=none
 ```
 
-Chiudi JConfiguration prima di pubblicare, altrimenti l'exe è bloccato. L'exe così ottenuto pesa circa 2 MB e richiede [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x64 installato.
+Chiudi JConfiguration prima di pubblicare, altrimenti l'exe è bloccato. L'exe così ottenuto pesa circa 2 MB e richiede .NET Desktop Runtime 10 x64 o successivo, già compreso nell'SDK.
 
 Quello delle release include .NET e si crea così:
 
 ```powershell
-dotnet publish src/JConfiguration.App -c Release -o dist/release --self-contained true -p:RuntimeFrameworkVersion=8.0.34 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+dotnet publish src/JConfiguration.App -c Release -o dist/release --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
 ```
 
 Non è compresso di proposito: la compressione dimezza il file ma raddoppia la memoria usata nell'area di notifica.
 
-Il progetto è compilato per `net8.0-windows` così basta l'SDK 8, ma l'exe piccolo usa il runtime più recente installato, per esempio .NET 10 LTS. L'exe delle release include invece .NET 8.0.34. .NET 8 non è più supportato da novembre 2026: quando installi l'SDK 10, cambia `TargetFramework` in `net10.0-windows` dentro `Directory.Build.props` e aggiorna la versione nel comando delle release.
+L'exe piccolo usa il .NET installato e ne riceve gli aggiornamenti. Quello delle release contiene la versione di .NET fornita con l'SDK: prima di una nuova release aggiorna l'SDK, così include le ultime correzioni.
 
 I test normali usano dispositivi simulati e un piccolo programma di prova. Quelli che cambiano davvero le impostazioni e le ripristinano sono disattivati; si scelgono così:
 

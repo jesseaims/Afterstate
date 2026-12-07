@@ -1,6 +1,6 @@
-﻿# Rigenera da logo.jpg le icone e il logo in src/JConfiguration.App/Assets. Serve solo se si cambia il logo.
+﻿# Rigenera da logo.jpg le icone e il logo in src/JConfigs.App/Assets. Serve solo se si cambia il logo.
 Add-Type -AssemblyName System.Drawing
-$out = Join-Path $PSScriptRoot '..\src\JConfiguration.App\Assets'
+$out = Join-Path $PSScriptRoot '..\src\JConfigs.App\Assets'
 $logo = [Drawing.Image]::FromFile((Resolve-Path (Join-Path $PSScriptRoot '..\logo.jpg')).Path)
 
 function New-Png([int]$s, [bool]$paused) {
@@ -52,7 +52,7 @@ function Save-Ico([string]$name, [bool]$paused, [int[]]$sizes) {
     $pngs | ForEach-Object { $w.Write([byte[]]$_) }
     [IO.File]::WriteAllBytes((Join-Path $out $name), $ms.ToArray())
 }
-Save-Ico 'jconfiguration.ico' $false @(16, 20, 24, 32, 40, 48, 64, 128, 256)
+Save-Ico 'jconfigs.ico' $false @(16, 20, 24, 32, 40, 48, 64, 128, 256)
 Save-Ico 'paused.ico' $true @(16, 20, 24, 32, 48)
 [IO.File]::WriteAllBytes((Join-Path $out 'logo.png'), (New-Png 256 $false))
 $logo.Dispose()

@@ -1,24 +1,26 @@
-# JConfiguration
+# JConfigs
 
 Applica un profilo di impostazioni quando si apre un gioco o un'app e rimette tutto com'era quando si chiude. Funziona offline, senza account, telemetria o privilegi di amministratore.
 
 ## Avvio
 
-1. Scarica [**JConfiguration.exe**](https://github.com/jesseaims/JConfiguration/releases/latest/download/JConfiguration.exe). Serve solo **Windows 10/11 x64**: .NET è già incluso.
-2. Mettilo dove vuoi, per esempio in `%LOCALAPPDATA%\Programs\JConfiguration`, e aprilo. L'exe non ha una firma digitale, quindi Windows può mostrare un avviso al primo avvio.
+1. Scarica [**JConfigs.exe**](https://github.com/jesseaims/JConfigs/releases/latest/download/JConfigs.exe). Serve solo **Windows 10/11 x64**: .NET è già incluso.
+2. Mettilo dove vuoi, per esempio in `%LOCALAPPDATA%\Programs\JConfigs`, e aprilo. L'exe non ha una firma digitale, quindi Windows può mostrare un avviso al primo avvio.
 3. Chiudendo la finestra l'app resta nell'area di notifica. Per terminarla usa **Esci** nel menu dell'icona.
 
-L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Avvia JConfiguration con Windows**; quali giochi seguire all'accesso si sceglie [profilo per profilo](#monitoraggio-allaccesso-a-windows). Se sposti l'exe, aprilo una volta: il percorso registrato si aggiorna da solo.
+L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Avvia JConfigs con Windows**; quali giochi seguire all'accesso si sceglie [profilo per profilo](#monitoraggio-allaccesso-a-windows). Se sposti l'exe, aprilo una volta: il percorso registrato si aggiorna da solo.
 
-Per disinstallare: spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e le cartelle `%LOCALAPPDATA%\JConfiguration` e `%TEMP%\.net\JConfiguration`.
+**Se usavi JConfiguration.** È il vecchio nome di questa app, fino alla 1.0.1. Scegli **Esci** dal menu della sua icona, apri `JConfigs.exe` ed elimina il vecchio exe: profili, impostazioni e avvio con Windows passano da soli al nome nuovo.
+
+Per disinstallare: spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e le cartelle `%LOCALAPPDATA%\JConfigs` e `%TEMP%\.net\JConfigs`.
 
 ## Se usi già lo script RobrunStretch: disattivalo
 
-Lo script RobrunStretch, da cui è nato il profilo ROB RUN, cambia le stesse impostazioni. JConfiguration non lo tocca, ma avvisa se è in esecuzione.
+Lo script RobrunStretch, da cui è nato il profilo ROB RUN, cambia le stesse impostazioni. JConfigs non lo tocca, ma avvisa se è in esecuzione.
 
 1. Chiudi ROB RUN.
 2. Nella cartella in cui hai installato lo script esegui `Disinstalla avvio automatico.bat`. Toglie il collegamento dall'avvio, ferma lo script e reimposta la risoluzione predefinita.
-3. In JConfiguration controlla il profilo **ROB RUN**, usa **Anteprima e prova**, poi accendi **Profilo abilitato** e salva.
+3. In JConfigs controlla il profilo **ROB RUN**, usa **Anteprima e prova**, poi accendi **Profilo abilitato** e salva.
 
 Per tornare allo script disabilita il profilo ed esegui `1 - Installa avvio automatico.bat`.
 
@@ -55,12 +57,12 @@ Servono due interruttori, con compiti diversi:
 
 | Interruttore | Dove | Cosa decide |
 |---|---|---|
-| Avvia JConfiguration con Windows | Impostazioni | Se l'app parte nell'area di notifica all'accesso |
+| Avvia JConfigs con Windows | Impostazioni | Se l'app parte nell'area di notifica all'accesso |
 | Monitora automaticamente all'accesso a Windows | Ogni profilo | Se quel profilo viene seguito da subito |
 
 - L'accesso non avvia giochi e non esegue azioni. Le azioni partono quando l'eseguibile viene rilevato, anche se era già aperto. Il caso «già aperto» si può cambiare in **Applicazione → Se l'app è già aperta**.
 - Gli altri profili abilitati risultano **Non monitorato**. Per seguirli fino all'uscita dall'app premi **Monitora ora** nel profilo, oppure **Monitora «nome»** nel menu dell'icona.
-- Se apri tu JConfiguration, tutti i profili abilitati vengono monitorati. Se è già nell'area di notifica, riaprire la finestra non cambia nulla.
+- Se apri tu JConfigs, tutti i profili abilitati vengono monitorati. Se è già nell'area di notifica, riaprire la finestra non cambia nulla.
 - L'opzione del profilo è spenta nei profili nuovi, duplicati e importati. Cambiarla vale dal prossimo accesso.
 
 ## Solo impostazioni di Windows
@@ -82,25 +84,25 @@ Il blocco è nel motore: vale anche per azioni già salvate nel profilo, che res
 - Riconosce un gioco dall'elenco dei processi di Windows, dal percorso dell'eseguibile e dall'evento di sistema che segnala la finestra in primo piano.
 - Per leggere il percorso e sapere quando il gioco si chiude chiede a Windows due accessi limitati al processo: informazioni di base e attesa della chiusura. Nessuno dei due permette di leggerne o scriverne la memoria.
 - Non inietta DLL, non simula tasti o mouse, non contiene macro e non modifica i file dei giochi.
-- Uno script o un programma che aggiungi tu a un profilo fa ciò per cui è scritto: JConfiguration non lo controlla.
+- Uno script o un programma che aggiungi tu a un profilo fa ciò per cui è scritto: JConfigs non lo controlla.
 
-Questa è una descrizione del funzionamento, non una garanzia: JConfiguration non è stata valutata né approvata da alcun produttore di anti-cheat. Per un gioco specifico valgono le sue regole.
+Questa è una descrizione del funzionamento, non una garanzia: JConfigs non è stata valutata né approvata da alcun produttore di anti-cheat. Per un gioco specifico valgono le sue regole.
 
 ## Recuperare le impostazioni
 
 - **Ripristina impostazioni**, nella finestra o nel menu dell'icona, riporta subito i valori originali.
 - **Sospendi automazioni** ripristina e ferma i profili finché non li riprendi.
 - **Esci** ripristina prima di chiudere.
-- Dopo un crash basta riaprire JConfiguration: i valori originali sono salvati su disco prima di ogni modifica. Se il gioco è ancora aperto il profilo resta applicato e l'originale viene conservato.
+- Dopo un crash basta riaprire JConfigs: i valori originali sono salvati su disco prima di ogni modifica. Se il gioco è ancora aperto il profilo resta applicato e l'originale viene conservato.
 - Se l'interfaccia non si apre, premi `Win+R` ed esegui il percorso dell'exe seguito da `--restore`:
 
   ```
-  "C:\percorso\di\JConfiguration.exe" --restore
+  "C:\percorso\di\JConfigs.exe" --restore
   ```
 
 Nel recupero dopo un crash, se nel frattempo hai cambiato a mano un valore, la tua scelta viene rispettata. Se un monitor o un mouse non risponde, il ripristino resta in sospeso e viene ritentato.
 
-La cartella dati è `%LOCALAPPDATA%\JConfiguration`:
+La cartella dati è `%LOCALAPPDATA%\JConfigs`:
 
 | File | Contenuto |
 |---|---|
@@ -128,7 +130,7 @@ Ogni impostazione di ogni dispositivo è decisa separatamente: un profilo può c
 
 **Tre cose diverse chiamate «DPI».** I *DPI hardware* sono la sensibilità del sensore del mouse. La *velocità del puntatore* è un moltiplicatore di Windows. La *scala* ingrandisce testo e finestre. Lo script ROB RUN cambiava i primi: 800 in gioco, 1600 fuori.
 
-**Risoluzione assente dall'elenco.** Creala nel pannello NVIDIA (Cambia risoluzione → Personalizza), provala lì, poi riapri la riga dell'azione. JConfiguration non forza modalità non dichiarate. Per l'immagine stirata il ridimensionamento del pannello NVIDIA può prevalere.
+**Risoluzione assente dall'elenco.** Creala nel pannello NVIDIA (Cambia risoluzione → Personalizza), provala lì, poi riapri la riga dell'azione. JConfigs non forza modalità non dichiarate. Per l'immagine stirata il ridimensionamento del pannello NVIDIA può prevalere.
 
 **Tastiera Wooting.** Negli SDK pubblici non risulta una funzione documentata per cambiare profilo. La strada ufficiale è App Linking di Wootility, spiegata in Impostazioni → Guida a Wooting App Linking.
 
@@ -137,16 +139,16 @@ Ogni impostazione di ogni dispositivo è decisa separatamente: un profilo può c
 Serve l'[SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) o successivo. Dalla cartella del progetto:
 
 ```powershell
-dotnet test tests/JConfiguration.Tests
-dotnet publish src/JConfiguration.App -c Release -o dist -p:PublishSingleFile=true -p:DebugType=none
+dotnet test tests/JConfigs.Tests
+dotnet publish src/JConfigs.App -c Release -o dist -p:PublishSingleFile=true -p:DebugType=none
 ```
 
-Chiudi JConfiguration prima di pubblicare, altrimenti l'exe è bloccato. L'exe così ottenuto pesa circa 2 MB e richiede .NET Desktop Runtime 10 x64 o successivo, già compreso nell'SDK.
+Chiudi JConfigs prima di pubblicare, altrimenti l'exe è bloccato. L'exe così ottenuto pesa circa 2 MB e richiede .NET Desktop Runtime 10 x64 o successivo, già compreso nell'SDK.
 
 Quello delle release include .NET e si crea così:
 
 ```powershell
-dotnet publish src/JConfiguration.App -c Release -o dist/release --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+dotnet publish src/JConfigs.App -c Release -o dist/release --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
 ```
 
 Non è compresso di proposito: la compressione dimezza il file ma raddoppia la memoria usata nell'area di notifica.
@@ -157,7 +159,7 @@ I test normali usano dispositivi simulati e un piccolo programma di prova. Quell
 
 ```powershell
 $env:JCFG_HARDWARE = "pointer,razer,audio,session,default,display,scale"
-dotnet test tests/JConfiguration.Tests
+dotnet test tests/JConfigs.Tests
 Remove-Item Env:JCFG_HARDWARE
 ```
 
@@ -165,9 +167,9 @@ Con `--data-dir <cartella>` l'app usa dati separati, comodi per gli esperimenti.
 
 ### Struttura
 
-- `src/JConfiguration.Core`: profili, riconoscimento dei processi, motore, conflitti, recupero.
-- `src/JConfiguration.Windows`: schermo, audio, mouse, processi e catalogo delle azioni.
-- `src/JConfiguration.App`: interfaccia WPF e area di notifica.
+- `src/JConfigs.Core`: profili, riconoscimento dei processi, motore, conflitti, recupero.
+- `src/JConfigs.Windows`: schermo, audio, mouse, processi e catalogo delle azioni.
+- `src/JConfigs.App`: interfaccia WPF e area di notifica.
 
 ### Aggiungere un'azione
 

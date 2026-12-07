@@ -1,0 +1,273 @@
+<UserControl x:Class="JConfigs.App.ProfilesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:JConfigs.App" SizeChanged="OnSize" PreviewKeyDown="OnPageKey">
+    <UserControl.Resources>
+        <Style x:Key="OptionalHint" TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+        </Style>
+
+        <!-- Un'azione: riga compatta, editor sotto quando è aperta -->
+        <DataTemplate x:Key="ActionTemplate">
+            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+                <Grid>
+                <Border x:Name="Glow" Background="#0DFFFFFF" local:Motion.Level="0" />
+                <StackPanel Margin="0,3">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="26" /><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
+                            <Button Style="{StaticResource IconButton}" Width="22" Height="16" FontSize="9" Content="&#xE70E;" Click="OnActionUp" ToolTip="Sposta prima (Alt+Su)" AutomationProperties.Name="Sposta prima" />
+                            <Button Style="{StaticResource IconButton}" Width="22" Height="16" FontSize="9" Content="&#xE70D;" Click="OnActionDown" ToolTip="Sposta dopo (Alt+Giù)" AutomationProperties.Name="Sposta dopo" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource RowButton}" Click="OnActionToggle" AutomationProperties.Name="{Binding Summary}" AutomationProperties.HelpText="{Binding Notes}">
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" Opacity="{Binding Dim}">
+                                    <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding DevicePart, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="{Binding ValuePart, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Text="{Binding Error}" Style="{StaticResource OptionalHint}" Foreground="{StaticResource RedBright}" />
+                                <TextBlock Text="{Binding Blocked}" Style="{StaticResource OptionalHint}" Foreground="{StaticResource Amber}" />
+                                <TextBlock Text="{Binding Conflict}" Style="{StaticResource OptionalHint}" Foreground="{StaticResource Amber}" />
+                                <TextBlock Text="{Binding Extra}" Style="{StaticResource OptionalHint}" />
+                            </StackPanel>
+                        </Button>
+                        <CheckBox x:Name="RestoreTick" Grid.Column="2" Style="{StaticResource Tick}" IsChecked="{Binding RestoreOn}" Content="{Binding RestoreText}" Visibility="{Binding HasRestore, Converter={StaticResource Vis}}" Margin="10,0,14,0" ToolTip="Se è spenta, il nuovo valore resta anche dopo" AutomationProperties.Name="{Binding RestoreText}" />
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <CheckBox IsChecked="{Binding Enabled}" ToolTip="Attiva o salta questa azione" AutomationProperties.Name="Azione attiva" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE8C8;" Click="OnActionCopy" ToolTip="Duplica" AutomationProperties.Name="Duplica azione" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE74D;" Click="OnActionDelete" ToolTip="Rimuovi" AutomationProperties.Name="Rimuovi azione" />
+                        </StackPanel>
+                    </Grid>
+                    <local:Fold Open="{Binding IsOpen}" Follow="True"><ContentControl Content="{Binding Form}" Focusable="False" /></local:Fold>
+                </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Narrow, RelativeSource={RelativeSource AncestorType=local:ProfilesPage}}" Value="True">
+                    <Setter TargetName="RestoreTick" Property="Grid.Column" Value="1" />
+                    <Setter TargetName="RestoreTick" Property="Grid.Row" Value="1" />
+                    <Setter TargetName="RestoreTick" Property="Margin" Value="8,0,0,7" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsOpen}" Value="True"><Setter TargetName="Glow" Property="local:Motion.Level" Value="1" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SectionTemplate">
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Content="Anteprima e prova" Click="OnSectionPreview" Visibility="{Binding HasActions, Converter={StaticResource Vis}}" Margin="0,0,8,0" />
+                            <Button Content="Aggiungi azione" Click="OnAddAction" AutomationProperties.HelpText="{Binding Name}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,0">
+                            <TextBlock Text="{Binding Name}" Style="{StaticResource H2}" />
+                            <TextBlock Text="{Binding Hint}" Style="{StaticResource Hint}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Actions}" ItemTemplate="{StaticResource ActionTemplate}" Focusable="False" Margin="-6,12,-6,-6" Visibility="{Binding HasActions, Converter={StaticResource Vis}}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid ClipToBounds="True">
+        <Grid.ColumnDefinitions><ColumnDefinition x:Name="ListColumn" Width="284" /><ColumnDefinition /></Grid.ColumnDefinitions>
+
+        <!-- Profilo selezionato -->
+        <Border Grid.Column="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+            <Grid>
+                <StackPanel x:Name="NoSelection" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource Hint}" Text="Aggiungi un'applicazione o scegline una dall'elenco." />
+                    <Button x:Name="ShowListEmpty" Content="Mostra l'elenco" Click="OnShowList" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                </StackPanel>
+                <DockPanel x:Name="Detail" Visibility="Collapsed">
+                    <DockPanel DockPanel.Dock="Top" Margin="24,16,20,6">
+                        <Button x:Name="ShowList" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE700;" FontSize="16" Width="34" Height="34" Click="OnShowList" ToolTip="Elenco delle applicazioni (Ctrl+F)" AutomationProperties.Name="Mostra l'elenco delle applicazioni" Margin="-8,0,10,0" />
+                        <Button x:Name="MoreButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE712;" FontSize="16" Width="34" Height="34" Click="OnMore" ToolTip="Duplica, esporta, elimina" AutomationProperties.Name="Altre azioni sul profilo" />
+                        <Button x:Name="LogoButton" DockPanel.Dock="Left" Style="{StaticResource LogoButton}" Click="OnLogo" ToolTip="Cambia logo" AutomationProperties.Name="Cambia logo del profilo" Margin="0,0,14,0">
+                            <Grid>
+                                <TextBlock x:Name="LogoLetter" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image x:Name="LogoImage" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Button>
+                        <TextBox x:Name="NameBox" Style="{StaticResource TitleBox}" TextChanged="OnHeaderChanged" MaxLength="100" AutomationProperties.Name="Nome del profilo" ToolTip="Nome del profilo" Margin="-7,0,10,0" />
+                    </DockPanel>
+
+                    <local:Fold x:Name="SaveBar" DockPanel.Dock="Bottom">
+                    <Border Background="{StaticResource Plate}" BorderBrush="{StaticResource ControlLine}" BorderThickness="0,1,0,0" Padding="24,10,20,10">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Scarta" Click="OnDiscard" Margin="0,0,8,0" />
+                                <Button Content="Salva" Style="{StaticResource Primary}" Click="OnSave" ToolTip="Ctrl+S" />
+                            </StackPanel>
+                            <TextBlock Text="Modifiche non salvate" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+                        </DockPanel>
+                    </Border>
+                    </local:Fold>
+
+                    <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <Grid x:Name="Body" Margin="24,0,20,12">
+                            <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="980" /></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,14">
+                                    <Button x:Name="MonitorButton" DockPanel.Dock="Right" Click="OnMonitor" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    <Ellipse x:Name="StateDot" Width="7" Height="7" Margin="0,1,8,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="StateReason" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <Grid x:Name="Switches" Margin="0,0,-18,6">
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <StackPanel x:Name="EnabledCell" Margin="0,0,18,10">
+                                        <CheckBox x:Name="EnabledSwitch" FontWeight="SemiBold" Checked="OnEnabled" Unchecked="OnEnabled" VerticalContentAlignment="Top" AutomationProperties.Name="Profilo abilitato"><TextBlock Text="Profilo abilitato" TextWrapping="Wrap" Margin="0,-1,0,0" /></CheckBox>
+                                        <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Margin="44,3,0,0" Text="Può agire quando la sua app è aperta." />
+                                    </StackPanel>
+                                    <StackPanel x:Name="LoginCell" Margin="0,0,18,10">
+                                        <CheckBox x:Name="LoginSwitch" FontWeight="SemiBold" Checked="OnHeaderChanged" Unchecked="OnHeaderChanged" VerticalContentAlignment="Top" AutomationProperties.Name="Monitora automaticamente all'accesso a Windows"><TextBlock Text="Monitora automaticamente all'accesso a Windows" TextWrapping="Wrap" Margin="0,-1,0,0" /></CheckBox>
+                                        <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Margin="44,3,0,0"><Run x:Name="LoginHint" /><Run Text=" " /><Hyperlink x:Name="LoginSettings" Click="OnOpenSettings" Foreground="{StaticResource Text}" FocusVisualStyle="{StaticResource FocusRing}">Apri Impostazioni</Hyperlink></TextBlock>
+                                    </StackPanel>
+                                    <StackPanel x:Name="NativeCell" Margin="0,0,18,10">
+                                        <CheckBox x:Name="NativeSwitch" FontWeight="SemiBold" Checked="OnHeaderChanged" Unchecked="OnHeaderChanged" VerticalContentAlignment="Top" AutomationProperties.Name="Solo impostazioni di Windows"><TextBlock Text="Solo impostazioni di Windows" TextWrapping="Wrap" Margin="0,-1,0,0" /></CheckBox>
+                                        <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Margin="44,3,0,0" Text="Per i giochi competitivi: solo schermo, audio e puntatore. Niente programmi, script o integrazioni sperimentali." />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border x:Name="ReviewNotice" Style="{StaticResource Notice}" Visibility="Collapsed">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Esamina le azioni" Click="OnReview" VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Text}" VerticalAlignment="Center" Text="Questo profilo è stato importato e può avviare comandi o chiudere programmi. Non verrà eseguito finché non lo esamini." />
+                                    </DockPanel>
+                                </Border>
+                                <Border x:Name="ScriptNotice" Style="{StaticResource Notice}" Visibility="Collapsed">
+                                    <TextBlock x:Name="ScriptText" Style="{StaticResource Hint}" Foreground="{StaticResource Text}" />
+                                </Border>
+
+                                <Border Style="{StaticResource Panel}" Padding="14,11">
+                                    <Expander x:Name="AppFold" AutomationProperties.Name="Applicazione e opzioni del profilo">
+                                        <Expander.Header>
+                                            <TextBlock TextTrimming="CharacterEllipsis"><Run Text="Applicazione" FontWeight="SemiBold" /><Run x:Name="AppSummary" Foreground="{StaticResource Muted}" /></TextBlock>
+                                        </Expander.Header>
+                                        <StackPanel Margin="22,12,4,4">
+                                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Il profilo si attiva con la prima istanza aperta e termina con l'ultima chiusa. Per i giochi con launcher scegli «Solo i processi che avvia»." />
+                                            <ItemsControl x:Name="Matchers" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,0,0,12">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions><ColumnDefinition Width="148" /><ColumnDefinition /><ColumnDefinition Width="32" /></Grid.ColumnDefinitions>
+                                                                <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding Kind}" Margin="0,0,8,0" AutomationProperties.Name="Tipo di corrispondenza" />
+                                                                <TextBox Grid.Column="1" Style="{StaticResource MonoBox}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Value}" AutomationProperties.Name="Eseguibile" />
+                                                                <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE74D;" Click="OnMatcherDelete" HorizontalAlignment="Right" ToolTip="Rimuovi" AutomationProperties.Name="Rimuovi applicazione" />
+                                                            </Grid>
+                                                            <WrapPanel Margin="148,0,0,0">
+                                                                <ComboBox ItemsSource="{Binding Scopes}" SelectedIndex="{Binding Scope}" Width="206" Margin="0,6,8,0" AutomationProperties.Name="Processi da considerare" />
+                                                                <TextBox Style="{StaticResource MonoBox}" Text="{Binding ChildName, UpdateSourceTrigger=PropertyChanged}" Tag="qualsiasi, es. javaw.exe" Width="206" Margin="0,6,0,0" Visibility="{Binding HasChild, Converter={StaticResource Vis}}" ToolTip="Nome del processo avviato. Vuoto = qualsiasi" AutomationProperties.Name="Nome del processo avviato" />
+                                                            </WrapPanel>
+                                                            <TextBlock Text="{Binding Warning}" Style="{StaticResource OptionalHint}" Foreground="{StaticResource Amber}" Margin="148,5,0,0" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button Content="Aggiungi eseguibile" Click="OnAddMatcher" HorizontalAlignment="Left" Margin="0,0,0,18" />
+                                            <WrapPanel Margin="0,0,0,2">
+                                                <StackPanel Width="150" Margin="0,0,20,12">
+                                                    <TextBlock Text="Priorità (0–100)" Style="{StaticResource Label}" />
+                                                    <TextBox x:Name="PriorityBox" Style="{StaticResource MonoBox}" TextChanged="OnHeaderChanged" LostKeyboardFocus="OnNumbersDone" MaxLength="3" AutomationProperties.Name="Priorità" ToolTip="Vince il numero più alto. A parità vince il profilo più in alto nell'elenco." />
+                                                </StackPanel>
+                                                <StackPanel Width="230" Margin="0,0,20,12">
+                                                    <TextBlock Text="Se l'app è già aperta" ToolTip="Vale quando il monitoraggio inizia con l'app già aperta" Style="{StaticResource Label}" />
+                                                    <ComboBox x:Name="RunningBox" SelectionChanged="OnHeaderChanged" AutomationProperties.Name="Se l'app è già aperta" />
+                                                </StackPanel>
+                                                <StackPanel Width="200" Margin="0,0,0,12">
+                                                    <TextBlock Text="Attesa prima della chiusura (s)" Style="{StaticResource Label}" />
+                                                    <TextBox x:Name="GraceBox" Style="{StaticResource MonoBox}" TextChanged="OnHeaderChanged" LostKeyboardFocus="OnNumbersDone" MaxLength="5" AutomationProperties.Name="Attesa prima della chiusura" ToolTip="Evita di ripetere le azioni quando un launcher chiude e riapre il gioco" />
+                                                </StackPanel>
+                                            </WrapPanel>
+                                            <TextBlock Text="Note" Style="{StaticResource Label}" />
+                                            <TextBox x:Name="NotesBox" TextChanged="OnHeaderChanged" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="54" VerticalContentAlignment="Top" MaxLength="2000" AutomationProperties.Name="Note" />
+                                        </StackPanel>
+                                    </Expander>
+                                </Border>
+
+                                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,2,0,12">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,-1">
+                                        <RadioButton x:Name="TabStart" Style="{StaticResource Tab}" GroupName="ProfileTab" Content="All'avvio" IsChecked="True" Checked="OnTab" />
+                                        <RadioButton x:Name="TabExit" Style="{StaticResource Tab}" GroupName="ProfileTab" Content="Alla chiusura" Checked="OnTab" />
+                                        <RadioButton x:Name="TabFocus" Style="{StaticResource Tab}" GroupName="ProfileTab" Content="Primo piano" Checked="OnTab" ToolTip="Opzionale" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border x:Name="RestorePanel" Style="{StaticResource Panel}" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock Text="Ripristini automatici" Style="{StaticResource H2}" />
+                                        <TextBlock x:Name="RestoreHint" Style="{StaticResource Hint}" Margin="0,3,0,0" />
+                                        <ItemsControl x:Name="Restores" Focusable="False" Margin="-6,8,-6,-6">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,2">
+                                                        <Button Style="{StaticResource RowButton}" Click="OnRestoreOpen" ToolTip="Apri l'azione in «All'avvio»" AutomationProperties.Name="{Binding Full}">
+                                                            <TextBlock TextWrapping="Wrap"><Run Text="{Binding What, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding Device, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="{Binding Then, Mode=OneWay}" /></TextBlock>
+                                                        </Button>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                <ItemsControl x:Name="Sections" ItemTemplate="{StaticResource SectionTemplate}" Focusable="False" PreviewKeyDown="OnSectionsKey" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <!-- Elenco: colonna fissa, oppure pannello sopra il profilo quando la finestra è stretta -->
+        <Border x:Name="Scrim" Grid.ColumnSpan="2" Background="#99000000" Visibility="Collapsed" MouseLeftButtonDown="OnHideList" />
+        <Border x:Name="ListPane" Width="284" HorizontalAlignment="Left" Grid.ColumnSpan="2" Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,1,0">
+            <DockPanel Margin="14,20,10,12">
+                <DockPanel DockPanel.Dock="Top" Margin="4,0,4,14">
+                    <Button x:Name="HideList" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="OnHideList" ToolTip="Chiudi l'elenco (Esc)" AutomationProperties.Name="Chiudi l'elenco" />
+                    <TextBlock Text="Profili" Style="{StaticResource H1}" />
+                </DockPanel>
+                <Button x:Name="AddButton" DockPanel.Dock="Top" Content="Aggiungi applicazione" Click="OnAddApp" Margin="4,0,4,8" Padding="8,8" ToolTip="Ctrl+N" />
+                <TextBox DockPanel.Dock="Top" x:Name="Search" Tag="Cerca per nome o app" TextChanged="OnSearch" PreviewKeyDown="OnSearchKey" Margin="4,0,4,8" AutomationProperties.Name="Cerca profili" ToolTip="Ctrl+F" />
+                <Grid>
+                    <ListBox x:Name="List" SelectionChanged="OnSelect" AutomationProperties.Name="Elenco profili">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                <Setter Property="AutomationProperties.HelpText" Value="{Binding Info}" />
+                                <Setter Property="Margin" Value="4,1" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                    <Border Width="30" Height="30" CornerRadius="6" Background="{StaticResource Raised}" HorizontalAlignment="Left">
+                                        <Grid>
+                                            <Grid.Clip><RectangleGeometry Rect="0,0,30,30" RadiusX="6" RadiusY="6" /></Grid.Clip>
+                                            <TextBlock Text="{Binding Letter}" FontWeight="SemiBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality" />
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                                            <Ellipse Width="6" Height="6" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,1,6,0" />
+                                            <TextBlock Text="{Binding Info}" Style="{StaticResource Hint}" FontSize="11.5" TextWrapping="NoWrap" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="EmptyList" Style="{StaticResource Hint}" Margin="8,14" VerticalAlignment="Top" Visibility="Collapsed" />
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

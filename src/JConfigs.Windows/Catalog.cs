@@ -39,14 +39,14 @@ public static class Catalog
         return new ActionItem { Type = h.Type, Params = p };
     }
 
-    /// <summary>Esempi disattivati. ROB RUN riproduce config.ini dello script originale.</summary>
+    /// <summary>Esempi disattivati.</summary>
     public static List<Profile> Examples() =>
     [
         new()
         {
             Name = "ROB RUN",
             Priority = 50,
-            Notes = L.T("Esempio ricavato dallo script RobrunStretch: 1680 × 1050 stirata e mouse Razer a 800 DPI. Prima di attivarlo disinstalla l'avvio automatico dello script."),
+            Notes = L.T("Esempio con immagine stirata: 1680 × 1050 e mouse Razer a 800 DPI. Prima di attivarlo controlla che i valori vadano bene per il tuo schermo e il tuo mouse."),
             Matchers = [new() { Kind = MatchKind.Name, Value = "ROB RUN.exe" }],
             OnStart =
             [
@@ -152,20 +152,4 @@ public static class Autostart
         }
         if (run.GetValue(ValueName) is string s && s != Command) run.SetValue(ValueName, Command);
     }
-}
-
-/// <summary>Riconosce lo script RobrunStretch senza modificarlo, per avvisare del conflitto.</summary>
-public static class LegacyScript
-{
-    public static bool IsRunning
-    {
-        get
-        {
-            if (!Mutex.TryOpenExisting(@"Local\RobrunStretchWatcher", out var m)) return false;
-            m.Dispose();
-            return true;
-        }
-    }
-
-    public static bool IsInstalled => File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "RobrunStretch.lnk"));
 }

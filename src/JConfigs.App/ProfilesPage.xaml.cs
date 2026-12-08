@@ -384,10 +384,6 @@ public partial class ProfilesPage : UserControl, IPage
         ShowLogo();
         var names = d.Matchers.Select(m => Path.GetFileName(m.Value.Trim())).Where(n => n.Length > 0).ToList();
         AppSummary.Text = "  ·  " + (names.Count == 0 ? L.T("nessun eseguibile") : names[0] + (names.Count == 2 ? L.T(" e un altro") : names.Count > 2 ? L.F($" e altri {names.Count - 1}") : "")) + L.F($"  ·  priorità {d.Priority}");
-        bool sameApp = names.Exists(n => Path.GetFileNameWithoutExtension(n).Equals("ROB RUN", StringComparison.OrdinalIgnoreCase));
-        ScriptNotice.Visibility = sameApp && (LegacyScript.IsRunning || LegacyScript.IsInstalled) ? Visibility.Visible : Visibility.Collapsed;
-        ScriptText.Text = L.T("Lo script RobrunStretch è ancora ") + (LegacyScript.IsRunning ? L.T("in esecuzione") : L.T("impostato per partire con Windows")) +
-            L.T(" e cambia le stesse impostazioni. Prima di abilitare questo profilo apri la cartella dello script ed esegui «Disinstalla avvio automatico.bat».");
     }
 
     private ProfileEvent[] TabEvents => TabExit.IsChecked == true ? [ProfileEvent.Exit] : TabFocus.IsChecked == true ? [ProfileEvent.Focus, ProfileEvent.Blur] : [ProfileEvent.Start];
@@ -478,15 +474,12 @@ public partial class ProfilesPage : UserControl, IPage
     {
         if (_loading || Draft is not { } d) return;
         bool on = EnabledSwitch.IsChecked == true;
-        bool script = ScriptNotice.Visibility == Visibility.Visible;
-        if (!on || (!d.NeedsReview && !script)) { Enable(on); return; }
+        if (!on || !d.NeedsReview) { Enable(on); return; }
         SetSwitch(false);
         // Differito: una finestra modale aperta dentro il comando bloccherebbe i lettori dello schermo.
         Dispatcher.BeginInvoke(() =>
         {
             if (Draft != d || (d.NeedsReview && !Review())) return;
-            if (script && !Ui.Confirm(Window, L.T("Lo script ROB RUN è ancora attivo"),
-                L.T("JConfigs e lo script cambierebbero insieme risoluzione e DPI, con risultati imprevedibili alla chiusura del gioco. Conviene prima eseguire «Disinstalla avvio automatico.bat» nella cartella dello script."), L.T("Abilita comunque"))) return;
             SetSwitch(true);
             Enable(true);
         });

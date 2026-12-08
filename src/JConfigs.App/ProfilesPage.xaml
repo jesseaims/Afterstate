@@ -184,9 +184,6 @@
                                         <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Text}" VerticalAlignment="Center" Text="{local:T 'Questo profilo è stato importato e può avviare comandi o chiudere programmi. Non verrà eseguito finché non lo esamini.'}" />
                                     </DockPanel>
                                 </Border>
-                                <Border x:Name="ScriptNotice" Style="{StaticResource Notice}" Visibility="Collapsed">
-                                    <TextBlock x:Name="ScriptText" Style="{StaticResource Hint}" Foreground="{StaticResource Text}" />
-                                </Border>
 
                                 <Border Style="{StaticResource Panel}" Padding="20,12">
                                     <Expander x:Name="AppFold" AutomationProperties.Name="{local:T 'Applicazione e opzioni del profilo'}">

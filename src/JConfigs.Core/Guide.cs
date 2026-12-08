@@ -438,7 +438,7 @@ public static class Guide
                 (L.T("Cambio dell'uscita audio predefinita"), L.T("Permette di usare [Uscita audio predefinita]. All'inizio è spento."))),
             H(L.T("Dispositivi")),
             Rows(
-                (L.T("Rileva dispositivi"), L.T("Elenca monitor, uscita e microfono predefiniti e mouse Razer con i valori attuali, senza cambiare nulla. Dice anche se lo script RobrunStretch è attivo: se non l'hai mai installato, ignoralo."))),
+                (L.T("Rileva dispositivi"), L.T("Elenca monitor, uscita e microfono predefiniti e mouse Razer con i valori attuali, senza cambiare nulla."))),
             H(L.T("Altro")),
             Rows(
                 (L.T("Guida a Wooting App Linking"), L.T("Spiega come cambiare profilo alle tastiere Wooting con il loro programma.")),

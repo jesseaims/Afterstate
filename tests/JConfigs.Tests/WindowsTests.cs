@@ -158,7 +158,7 @@ public class WindowsTests(ITestOutputHelper output) : IDisposable
         }
         foreach (bool capture in new[] { false, true })
             foreach (var d in CoreAudio.Devices(capture, true)) output.WriteLine($"{(capture ? "IN " : "OUT")} {d.Name} {(d.Default ? "[predefinito]" : "")} vol={CoreAudio.GetVolume(d.Id)} mute={CoreAudio.GetMute(d.Id)}");
-        output.WriteLine($"Razer: {RazerMouse.Detect()}  Script ROB RUN attivo={LegacyScript.IsRunning} installato={LegacyScript.IsInstalled}  Runtime {Environment.Version}");
+        output.WriteLine($"Razer: {RazerMouse.Detect()}  Runtime {Environment.Version}");
     }
 }
 

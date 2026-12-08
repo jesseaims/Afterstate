@@ -139,7 +139,6 @@ public sealed class SettingsPage : UserControl, IPage
             foreach (var d in CoreAudio.Devices(true, true).Where(d => d.Default)) l.Add((d.Name, L.F($"microfono predefinito · {CoreAudio.GetVolume(d.Id) * 100:0}%")));
             try { var name = RazerMouse.Detect(); l.Add((name ?? L.T("Mouse Razer"), name is null ? L.T("nessuna risposta: se è wireless muovilo e riprova") : L.F($"{RazerMouse.Read().X} DPI hardware"))); }
             catch (ResourceUnavailableException ex) { l.Add((L.T("Mouse Razer"), ex.Message)); }
-            l.Add((L.T("Script RobrunStretch"), LegacyScript.IsRunning ? L.T("in esecuzione") : LegacyScript.IsInstalled ? L.T("parte con Windows") : L.T("non attivo")));
             return l;
         });
         _devices.Children.Clear();

@@ -102,7 +102,7 @@ public static class Displays
     public static void Apply(MonitorInfo m, JsonObject v)
     {
         int last = 0;
-        // Come lo script originale: prima chiede lo stiramento, poi riprova lasciando decidere al driver.
+        // Prima chiede lo stiramento, poi riprova lasciando decidere al driver.
         foreach (bool withFixed in new[] { true, false })
         {
             var dm = Build(m, v, withFixed);

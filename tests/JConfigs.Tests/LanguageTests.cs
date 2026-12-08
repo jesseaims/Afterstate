@@ -106,8 +106,8 @@ public sealed class LanguageTests : IDisposable
         Assert.Empty(Literals().Where(l => !l.Wrapped && italian.IsMatch(l.Text)).ToList());
         Assert.Empty(Files("*.xaml").SelectMany(f => Regex.Matches(File.ReadAllText(f), @"(?<![\w:.])(?:Text|Content|ToolTip|Tag|Header|AutomationProperties\.(?:Name|HelpText))=""(?![{&])([^""]*[a-z]{2}[^""]*)""")
             .Select(m => Path.GetFileName(f) + ": " + m.Groups[1].Value)).Where(t => t is not ("MainWindow.xaml: JConfigs" or "MainWindow.xaml: Italiano" or "MainWindow.xaml: English" or "ProfilesPage.xaml: Ctrl+S")).ToList());
-        // Nessuna traduzione contiene ancora italiano, a parte il nome di un file dello script esistente e di un comando della vecchia app.
-        Assert.Empty(L.Entries.Values.Where(v => Regex.IsMatch(v.Replace("“Disinstalla avvio automatico.bat”", ""), @"[àèéìòù«»]|\b(il|gli|della|non|che|nessun|profilo|azione)\b", RegexOptions.IgnoreCase)).ToList());
+        // Nessuna traduzione contiene ancora italiano, a parte un comando della vecchia app.
+        Assert.Empty(L.Entries.Values.Where(v => Regex.IsMatch(v, @"[àèéìòù«»]|\b(il|gli|della|non|che|nessun|profilo|azione)\b", RegexOptions.IgnoreCase)).ToList());
     }
 
     [Fact]

@@ -48,7 +48,7 @@ public sealed class PointerSpeedAction : ISettingHandler
 // ---- DPI hardware Razer -----------------------------------------------------------------
 
 /// <summary>
-/// Stesso protocollo HID dello script RazerDpi.ps1 (documentato dal progetto OpenRazer). I DPI sono
+/// Protocollo HID documentato dal progetto OpenRazer. I DPI sono
 /// temporanei (NOSTORE): la memoria del mouse non viene toccata.
 /// </summary>
 public static class RazerMouse
@@ -205,7 +205,7 @@ public sealed class RazerDpiAction : ISettingHandler
     public string ShortTitle => L.T("DPI mouse");
     public string NotNativeReason => L.T("parla direttamente con il mouse, non passa dalle impostazioni di Windows");
     public IEnumerable<string> Touches(JsonObject p, Profile _) => [Type];
-    public string Help => L.T("Cambia la sensibilità del sensore, come lo script ROB RUN. Non viene salvata nel mouse. Se cambi profilo in Razer Synapse mentre giochi, Synapse può sovrascriverla.");
+    public string Help => L.T("Cambia la sensibilità del sensore. Non viene salvata nel mouse. Se cambi profilo in Razer Synapse mentre giochi, Synapse può sovrascriverla.");
     public bool RequiresReview => false;
     public bool Experimental => false;
     public IReadOnlyList<ParamSpec> Specs => [new("dpi", "DPI", ParamKind.Integer) { Required = true, Default = 800, Min = 100, Max = 35000 }];

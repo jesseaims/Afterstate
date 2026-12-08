@@ -35,16 +35,6 @@ Al primissimo avvio l'app segue la lingua di Windows: italiano se Windows è in 
 
 **In English:** press **English** at the bottom of the sidebar (**EN** when the window is narrow). It applies right away. Profiles are not modified.
 
-## Se usi già lo script RobrunStretch: disattivalo
-
-Lo script RobrunStretch, da cui è nato il profilo ROB RUN, cambia le stesse impostazioni. JConfigs non lo tocca, ma avvisa se è in esecuzione.
-
-1. Chiudi ROB RUN.
-2. Nella cartella in cui hai installato lo script esegui `Disinstalla avvio automatico.bat`. Toglie il collegamento dall'avvio, ferma lo script e reimposta la risoluzione predefinita.
-3. In JConfigs controlla il profilo **ROB RUN**, usa **Anteprima e prova**, poi accendi **Profilo abilitato**.
-
-Per tornare allo script disabilita il profilo ed esegui `1 - Installa avvio automatico.bat`.
-
 ## Usare i profili
 
 Se è la prima volta, apri **Guida** nella barra laterale (`Ctrl+4`). È una guida offline, in italiano e in inglese: parte dal primo profilo e spiega ogni azione, ogni impostazione e i problemi più comuni. Qui sotto trovi la versione breve.
@@ -147,13 +137,13 @@ Ogni impostazione di ogni dispositivo è decisa separatamente: un profilo può c
 | Risoluzione e frequenza | Solo modalità dichiarate dal driver. La modifica è temporanea e non tocca l'EDID |
 | Scala dello schermo | Sperimentale: usa un metodo non documentato. Va abilitata in Impostazioni |
 | Velocità del puntatore | Il cursore 1–20 di Windows. Non cambia i DPI e i giochi con input grezzo la ignorano |
-| DPI hardware Razer | Stesso protocollo dello script originale. Valore temporaneo, la memoria del mouse non viene modificata |
+| DPI hardware Razer | Valore temporaneo, la memoria del mouse non viene modificata |
 | Volume di uscita, microfono, applicazione | Alcuni driver ignorano il volume: in quel caso l'azione segnala l'errore |
 | Uscita audio predefinita | Sperimentale. Va abilitata in Impostazioni |
 | Avvia, chiudi, apri, esegui | Girano con i tuoi permessi. Non sono reversibili come le impostazioni |
 | Notifica, attesa | Utili fra un'azione e l'altra |
 
-**Tre cose diverse chiamate «DPI».** I *DPI hardware* sono la sensibilità del sensore del mouse. La *velocità del puntatore* è un moltiplicatore di Windows. La *scala* ingrandisce testo e finestre. Lo script ROB RUN cambiava i primi: 800 in gioco, 1600 fuori.
+**Tre cose diverse chiamate «DPI».** I *DPI hardware* sono la sensibilità del sensore del mouse. La *velocità del puntatore* è un moltiplicatore di Windows. La *scala* ingrandisce testo e finestre.
 
 **Risoluzione assente dall'elenco.** Creala nel pannello NVIDIA (Cambia risoluzione → Personalizza), provala lì, poi riapri la riga dell'azione. JConfigs non forza modalità non dichiarate. Per l'immagine stirata il ridimensionamento del pannello NVIDIA può prevalere.
 

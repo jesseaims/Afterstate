@@ -1,6 +1,6 @@
 # JConfigs
 
-Applica un profilo di impostazioni quando si apre un gioco o un'app e rimette tutto com'era quando si chiude. Funziona offline, senza account, telemetria o privilegi di amministratore.
+Applica un profilo di impostazioni quando si apre un gioco o un'app e rimette tutto com'era quando si chiude. Funziona offline, senza account, telemetria o privilegi di amministratore. L'unica connessione è il [controllo degli aggiornamenti](#aggiornamenti), che si può spegnere.
 
 *The app is also available in English: [how to switch](#lingua--language).*
 
@@ -15,6 +15,17 @@ L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Av
 **Se usavi JConfiguration.** È il vecchio nome di questa app, fino alla 1.0.1. Scegli **Esci** dal menu della sua icona, apri `JConfigs.exe` ed elimina il vecchio exe: profili, impostazioni e avvio con Windows passano da soli al nome nuovo.
 
 Per disinstallare: spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e le cartelle `%LOCALAPPDATA%\JConfigs` e `%TEMP%\.net\JConfigs`.
+
+## Aggiornamenti
+
+Dalla 1.3.0, quando apri la finestra JConfigs chiede a GitHub qual è l'ultima versione, al massimo ogni 12 ore. Se ne trova una più recente la propone: **Aggiorna ora** la scarica, sostituisce l'exe e riapre l'app, **Più tardi** rimanda. Profili, impostazioni e avvio con Windows restano. Durante l'aggiornamento le impostazioni di Windows tornano ai valori originali, quindi è meglio farlo a gioco chiuso.
+
+- La richiesta non contiene dati su di te o sui profili. Come per ogni sito, GitHub vede l'indirizzo IP.
+- Ogni versione è firmata dall'autore. Se la firma o il file non corrispondono, non viene installato nulla e continui con la versione che hai.
+- All'accesso a Windows l'app parte senza finestra e non controlla nulla.
+- Per spegnere il controllo, o farlo subito, vai in **Impostazioni → Aggiornamenti**.
+
+Dalla 1.2.1 o precedenti l'aggiornamento è a mano: scegli **Esci** dal menu dell'icona e sostituisci l'exe.
 
 ## Lingua / Language
 
@@ -163,7 +174,15 @@ Quello delle release include .NET e si crea così:
 dotnet publish src/JConfigs.App -c Release -o dist/release --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
 ```
 
-Non è compresso di proposito: la compressione dimezza il file ma raddoppia la memoria usata nell'area di notifica.
+Poi va firmato, altrimenti chi ha già l'app non riceve l'aggiornamento:
+
+```powershell
+dotnet run tools/firma.cs -- firma dist/release/JConfigs.exe
+```
+
+Alla release, con tag `vX.Y.Z`, vanno allegati **sia** `JConfigs.exe` **sia** `JConfigs.exe.sig`. La chiave privata sta solo sul PC da cui si pubblica, cifrata da Windows. Fanne una copia con `dotnet run tools/firma.cs -- salva <file>` e tienila altrove: se va persa, gli utenti dovranno scaricare a mano una versione con una chiave nuova.
+
+L'exe non è compresso di proposito: la compressione dimezza il file ma raddoppia la memoria usata nell'area di notifica.
 
 L'exe piccolo usa il .NET installato e ne riceve gli aggiornamenti. Quello delle release contiene la versione di .NET fornita con l'SDK: prima di una nuova release aggiorna l'SDK, così include le ultime correzioni.
 

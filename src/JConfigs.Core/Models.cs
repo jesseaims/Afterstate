@@ -100,6 +100,8 @@ public sealed class AppSettings
     public bool ExperimentalDefaultDevice { get; set; }
     public int PollIntervalMs { get; set; } = 2000;
     public bool TrayHintShown { get; set; }
+    /// <summary>Cerca una nuova versione quando si apre la finestra.</summary>
+    public bool CheckUpdates { get; set; } = true;
     /// <summary>«it» o «en». Manca nei file scritti fino alla 1.2.1, che erano solo in italiano.</summary>
     public string? Language { get; set; }
 }

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
@@ -27,6 +28,10 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var args = e.Args;
+        // Dopo un aggiornamento la versione precedente sta ancora uscendo: si aspetta che finisca.
+        int u = Array.IndexOf(args, Updated);
+        if (u >= 0 && u + 1 < args.Length && int.TryParse(args[u + 1], out int previous))
+            try { using var p = Process.GetProcessById(previous); p.WaitForExit(30_000); } catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
         int d = Array.IndexOf(args, "--data-dir");
         var folder = d >= 0 && d + 1 < args.Length ? Path.GetFullPath(args[d + 1]) : DataStore.DefaultFolder;
         // Prima di qualunque messaggio. Se i dati sono ancora quelli di JConfiguration, la lingua si legge da lì.
@@ -101,7 +106,17 @@ public partial class App : Application
         bool atLogin = args.Contains("--login");
         if (!atLogin && !args.Contains("--tray")) ShowMain();
         await Task.Run(() => Host.StartAsync(atLogin));
+        bool updateFailed = args.Contains(UpdateFailed);
+        if (u >= 0 && !updateFailed) Host.Log.Info(L.T("Aggiornamento"), L.F($"Ora è in uso la versione {Version.ToString(3)}"));
+        await Task.Run(() => UpdateFiles.Clean(Environment.ProcessPath!));
         ReportDamage();
+        _started = true;
+        if (updateFailed)
+        {
+            _checked = DateTime.UtcNow; // niente nuova proposta subito dopo un tentativo fallito
+            ReportUpdateFailed(L.T("Windows non ha avviato la nuova versione. Potrebbe averla bloccata l'antivirus."));
+        }
+        _ = OfferUpdateAsync();
         // Con --data-dir è una prova: l'avvio con Windows resta dell'app vera.
         if (ownData) await Task.Run(() => { try { Autostart.Repair(); } catch (Exception ex) { Host.Log.Warn(L.T("Avvio"), Errors.Text(ex)); } });
         UpdateTray();
@@ -170,6 +185,7 @@ public partial class App : Application
                 Dispatcher.BeginInvoke(() => GC.Collect(2, GCCollectionMode.Aggressive, true, true), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             };
             w.Show();
+            if (_started) _ = OfferUpdateAsync();
         }
         if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
         _window.Activate();
@@ -187,6 +203,87 @@ public partial class App : Application
         old.Close();
         _ = Host.Engine.RefreshStatusAsync();
         UpdateTray();
+    }
+
+    // ---- Aggiornamenti ---------------------------------------------------------------
+
+    private const string Updated = "--updated", UpdateFailed = "--update-failed";
+    private bool _started, _checking;
+    private DateTime _checked;
+
+    public static Version Version => typeof(App).Assembly.GetName().Version!;
+
+    private static UpdateClient Updates()
+    {
+        using var key = new StreamReader(typeof(App).Assembly.GetManifestResourceStream("update-public-key.txt")!);
+        return new(Version, key.ReadToEnd(), typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "UpdateServer")?.Value);
+    }
+
+    /// <summary>
+    /// Cerca una nuova versione e la propone. Da sola lo fa quando si apre la finestra, al massimo due volte al giorno e senza
+    /// disturbare se non riesce. Con <paramref name="asked"/> l'ha chiesto l'utente, che riceve sempre una risposta.
+    /// </summary>
+    public async Task OfferUpdateAsync(bool asked = false)
+    {
+        if (_checking || _exiting || _window is null || !asked && (!Host.Settings.CheckUpdates || DateTime.UtcNow - _checked < TimeSpan.FromHours(12))) return;
+        _checking = true;
+        try
+        {
+            using var client = Updates();
+            Update? update;
+            try { update = await Task.Run(() => client.CheckAsync()); }
+            catch (UpdateException ex)
+            {
+                Host.Log.Info(L.T("Aggiornamento"), ex.Message);
+                if (asked && _window is { } w) Ui.Info(w, L.T("Controllo non riuscito"), ex.Message);
+                return;
+            }
+            if (update is null)
+            {
+                _checked = DateTime.UtcNow;
+                if (asked && _window is { } w) Ui.Info(w, L.T("Nessun aggiornamento"), L.F($"La {Version.ToString(3)} è l'ultima versione."));
+                return;
+            }
+            // Mai sopra un'altra finestra di dialogo, per esempio durante una prova a tempo.
+            while (_window is not null && System.Windows.Interop.ComponentDispatcher.IsThreadModal) await Task.Delay(500);
+            if (_window is not { } owner || _exiting) return; // chiusa nel frattempo: si riproverà alla prossima apertura
+            _checked = DateTime.UtcNow;
+            var exe = Environment.ProcessPath!;
+            if (new UpdateWindow(owner, client, update, exe, Version.ToString(3), Applied().Count > 0).ShowDialog() == true) await InstallAsync(exe, update.Manifest.Version);
+        }
+        finally { _checking = false; }
+    }
+
+    private void ReportUpdateFailed(string why)
+    {
+        if (_window is { } w && Ui.Confirm(w, L.T("Aggiornamento non riuscito"), why + "\n\n" + L.T("Continui a usare la versione attuale. Puoi scaricare quella nuova dal sito."), L.T("Scarica dal sito"))) OpenShell(UpdateClient.Page);
+    }
+
+    private async Task InstallAsync(string exe, Version version)
+    {
+        try { UpdateFiles.Swap(exe); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Host.Log.Error(L.T("Aggiornamento"), Errors.Text(ex));
+            UpdateFiles.Clean(exe);
+            ReportUpdateFailed(Errors.Text(ex));
+            return;
+        }
+        Host.Log.Info(L.T("Aggiornamento"), L.F($"Installata la versione {version.ToString(3)}, riavvio"));
+        await ExitAsync(() =>
+        {
+            var args = new List<string> { Updated, Environment.ProcessId.ToString() };
+            if (Host.Store.Folder != DataStore.DefaultFolder) args.AddRange(["--data-dir", Host.Store.Folder]);
+            try { Process.Start(new ProcessStartInfo(exe, args))?.Dispose(); }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                // Per esempio bloccata dall'antivirus: torna la versione che funzionava.
+                Host.Log.Error(L.T("Aggiornamento"), ex.Message);
+                args.Add(UpdateFailed);
+                try { UpdateFiles.Undo(exe); Process.Start(new ProcessStartInfo(exe, args))?.Dispose(); }
+                catch (Exception x) when (x is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { Host.Log.Error(L.T("Aggiornamento"), Errors.Text(x)); }
+            }
+        });
     }
 
     // ---- Area di notifica ------------------------------------------------------------
@@ -245,7 +342,8 @@ public partial class App : Application
         }
     }
 
-    public async Task ExitAsync()
+    /// <param name="last">Da fare a impostazioni ripristinate, subito prima di terminare.</param>
+    public async Task ExitAsync(Action? last = null)
     {
         if (_exiting || _window?.CanLeave() == false) return;
         _exiting = true;
@@ -253,6 +351,7 @@ public partial class App : Application
         await Task.Run(() => Host.StopAsync(TimeSpan.FromSeconds(8)));
         _tray?.Dispose();
         Host.Dispose();
+        last?.Invoke();
         Shutdown();
     }
 

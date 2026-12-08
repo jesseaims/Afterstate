@@ -35,6 +35,12 @@ public sealed class SettingsPage : UserControl, IPage
             Row(Toggle(s.NotifyOnError, v => s.NotifyOnError = v), L.T("Quando un'azione non riesce"), L.T("Indica profilo e azione precisa")),
             Row(Toggle(s.NotifyOnApply, v => s.NotifyOnApply = v), L.T("Quando un profilo viene applicato"), "")));
 
+        var check = new Button { Content = L.T("Controlla ora"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 20) };
+        check.Click += async (_, _) => { check.IsEnabled = false; await ((App)Application.Current).OfferUpdateAsync(asked: true); check.IsEnabled = true; };
+        root.Children.Add(Group(L.T("Aggiornamenti"),
+            Row(Toggle(s.CheckUpdates, v => s.CheckUpdates = v), L.T("Cerca aggiornamenti quando apro la finestra"), L.T("Chiede a GitHub qual è l'ultima versione, senza inviare dati sui profili. Nulla viene installato senza il tuo consenso.")),
+            check));
+
         var poll = new ComboBox { ItemsSource = new Option[] { new("1000", L.T("Ogni secondo")), new("2000", L.T("Ogni 2 secondi")), new("5000", L.T("Ogni 5 secondi")), new("10000", L.T("Ogni 10 secondi")) }, Width = 170 };
         poll.SelectedItem = poll.Items.Cast<Option>().FirstOrDefault(o => o.Value == s.PollIntervalMs.ToString()) ?? poll.Items[1];
         poll.SelectionChanged += (_, _) => { s.PollIntervalMs = int.Parse(((Option)poll.SelectedItem).Value); host.SaveSettings(); host.Monitor.SetInterval(s.PollIntervalMs); };
@@ -60,7 +66,7 @@ public sealed class SettingsPage : UserControl, IPage
         var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 16) };
         foreach (var b in new[] { wooting, folder, quit }) bar.Children.Add(b);
         root.Children.Add(Group(L.T("Altro"), bar,
-            new TextBlock { Text = $"JConfigs {typeof(App).Assembly.GetName().Version?.ToString(3)} · .NET {Environment.Version} · {host.Store.Folder}", Style = Ui.Style("Code"), Foreground = Ui.Brush("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) }));
+            new TextBlock { Text = $"JConfigs {App.Version.ToString(3)} · .NET {Environment.Version} · {host.Store.Folder}", Style = Ui.Style("Code"), Foreground = Ui.Brush("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) }));
 
         Content = new ScrollViewer { Content = Ui.Cap(root, 984), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
         SizeChanged += (_, _) => { foreach (var g in root.Children.OfType<Border>()) Arrange(g, ActualWidth < 760); };

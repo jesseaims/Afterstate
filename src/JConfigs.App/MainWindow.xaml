@@ -15,6 +15,7 @@
                     <RadioButton x:Name="NavProfiles" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xE7F4;" Content="{local:T 'Profili'}" IsChecked="True" Checked="OnNav" ToolTip="{local:T 'Profili (Ctrl+1)'}" AutomationProperties.Name="{local:T 'Profili'}" />
                     <RadioButton x:Name="NavActivity" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xE81C;" Content="{local:T 'Attività'}" Checked="OnNav" ToolTip="{local:T 'Attività (Ctrl+2)'}" AutomationProperties.Name="{local:T 'Attività'}" />
                     <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xE713;" Content="{local:T 'Impostazioni'}" Checked="OnNav" ToolTip="{local:T 'Impostazioni (Ctrl+3)'}" AutomationProperties.Name="{local:T 'Impostazioni'}" />
+                    <RadioButton x:Name="NavGuide" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xE897;" Content="{local:T 'Guida'}" Checked="OnNav" ToolTip="{local:T 'Guida (Ctrl+4)'}" AutomationProperties.Name="{local:T 'Guida'}" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
                     <StackPanel x:Name="StatusCard" Background="Transparent" Margin="0,0,0,16">

@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly ProfilesPage _profiles;
     private ActivityPage? _activity;
     private SettingsPage? _settings;
+    private GuidePage? _guide;
     private int _queued;
     private bool _compact;
 
@@ -50,7 +51,8 @@ public partial class MainWindow : Window
         if (!b.IsEmpty) (Left, Top, Width, Height) = (b.Left, b.Top, b.Width, b.Height);
         WindowState = old.WindowState;
         _profiles.Open(old._profiles.Draft?.Id);
-        (old.NavActivity.IsChecked == true ? NavActivity : old.NavSettings.IsChecked == true ? NavSettings : NavProfiles).IsChecked = true;
+        (old.NavActivity.IsChecked == true ? NavActivity : old.NavSettings.IsChecked == true ? NavSettings : old.NavGuide.IsChecked == true ? NavGuide : NavProfiles).IsChecked = true;
+        if (old._guide is { } g) (_guide ??= NewGuide()).Go(g.Current);
         (L.Language == L.English ? English : Italian).Focus();
     }
 
@@ -113,15 +115,18 @@ public partial class MainWindow : Window
         if (Page is null) return;
         Page.Content = sender == NavActivity ? _activity ??= new ActivityPage(_host)
             : sender == NavSettings ? _settings ??= new SettingsPage(_host, this)
+            : sender == NavGuide ? _guide ??= NewGuide()
             : _profiles;
         (Page.Content as IPage)?.Refresh();
         Motion.Enter(Page);
     }
 
+    private GuidePage NewGuide() => new(_host.Registry, this, page => (page switch { "activity" => NavActivity, "settings" => NavSettings, _ => NavProfiles }).IsChecked = true);
+
     private void OnKey(object sender, KeyEventArgs e)
     {
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
-        var nav = e.Key switch { Key.D1 => NavProfiles, Key.D2 => NavActivity, Key.D3 => NavSettings, _ => null };
+        var nav = e.Key switch { Key.D1 => NavProfiles, Key.D2 => NavActivity, Key.D3 => NavSettings, Key.D4 => NavGuide, _ => null };
         if (nav is not null) { nav.IsChecked = true; nav.Focus(); e.Handled = true; }
         else if (e.Key == Key.F) { NavProfiles.IsChecked = true; _profiles.FocusSearch(); e.Handled = true; }
     }

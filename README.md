@@ -47,6 +47,8 @@ Per tornare allo script disabilita il profilo ed esegui `1 - Installa avvio auto
 
 ## Usare i profili
 
+Se è la prima volta, apri **Guida** nella barra laterale (`Ctrl+4`). È una guida offline, in italiano e in inglese: parte dal primo profilo e spiega ogni azione, ogni impostazione e i problemi più comuni. Qui sotto trovi la versione breve.
+
 A sinistra c'è l'elenco delle app, a destra il profilo selezionato. Con la finestra stretta l'elenco si apre dal pulsante ☰.
 
 **Creare un profilo**
@@ -210,11 +212,18 @@ Nel codice i testi si scrivono in italiano dentro `L.T("…")`, o `L.F($"…")` 
 
 1. Per un'impostazione reversibile implementa `IResourceAdapter` (leggi e scrivi) e `ISettingHandler` (parametri). Per un comando basta `ICommandHandler`. `PointerSpeedAdapter` e `PointerSpeedAction` in `Mouse.cs` sono l'esempio più breve.
 2. Registrala in `Catalog.Create`.
+3. Descrivila nella guida, come spiegato [qui sotto](#aggiornare-la-guida).
 
 Editor, validazione, anteprima, conflitti e recupero funzionano senza altro codice. Imposta `RequiresReview` se può avviare o chiudere programmi.
 
 - `Touches` elenca le impostazioni coinvolte e serve a segnalare i conflitti nell'editor.
 - `WindowsNative` va messo a `true` solo per impostazioni native di schermo, audio o puntatore. Se non lo dichiari, l'azione è bloccata da «Solo impostazioni di Windows».
+
+### Aggiornare la guida
+
+I capitoli della **Guida** sono in `src/JConfigs.Core/Guide.cs`, una sola struttura per entrambe le lingue. `src/JConfigs.App/GuidePage.cs` li mostra. Nei testi `[Salva]` indica un nome che si legge nell'app e `` `30%` `` un valore o un testo da scrivere.
+
+I test falliscono se un'azione, un suo campo, una voce di Impostazioni o uno stato del profilo non è spiegato, se un nome tra parentesi quadre non esiste nell'app o se un collegamento non porta a nulla.
 
 ## Prestazioni misurate
 

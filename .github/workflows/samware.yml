@@ -1,5 +1,5 @@
 # samware.it mostra le novità delle release. Quando una release esce, cambia o sparisce, chiede al sito di rigenerarsi.
-# SAMWARE_TOKEN può solo gestire i workflow del repository samware, e scade: se questo workflow fallisce con 401 va rinnovato.
+# SAMWARE_TOKEN può solo gestire i workflow del repository samware e non scade, ma GitHub elimina i token non usati per un anno: se fallisce con 401 va ricreato.
 name: Aggiorna samware.it
 
 on:

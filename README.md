@@ -184,7 +184,7 @@ dotnet run tools/firma.cs -- firma dist/release/JConfigs.exe
 
 Alla release, con tag `vX.Y.Z`, vanno allegati **sia** `JConfigs.exe` **sia** `JConfigs.exe.sig`. La chiave privata sta solo sul PC da cui si pubblica, cifrata da Windows. Fanne una copia con `dotnet run tools/firma.cs -- salva <file>` e tienila altrove: se va persa, gli utenti dovranno scaricare a mano una versione con una chiave nuova.
 
-Quando la release esce, `.github/workflows/samware.yml` aggiorna da solo samware.it, che riporta le release con un blocco `samware` nelle note. Usa il secret `SAMWARE_TOKEN`: quando scade il workflow fallisce e il token va rinnovato.
+Quando la release esce, `.github/workflows/samware.yml` aggiorna da solo samware.it, che riporta le release con un blocco `samware` nelle note. Usa il secret `SAMWARE_TOKEN`, senza scadenza. GitHub però elimina i token non usati per un anno: se il workflow fallisce con 401 va ricreato.
 
 L'exe non è compresso di proposito: la compressione dimezza il file ma raddoppia la memoria usata nell'area di notifica.
 

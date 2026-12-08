@@ -166,19 +166,9 @@ Quello delle release include .NET e si crea così:
 dotnet publish src/JConfigs.App -c Release -o dist/release --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
 ```
 
-Poi va firmato, altrimenti chi ha già l'app non riceve l'aggiornamento:
-
-```powershell
-dotnet run tools/firma.cs -- firma dist/release/JConfigs.exe
-```
-
-Alla release, con tag `vX.Y.Z`, vanno allegati **sia** `JConfigs.exe` **sia** `JConfigs.exe.sig`. La chiave privata sta solo sul PC da cui si pubblica, cifrata da Windows. Fanne una copia con `dotnet run tools/firma.cs -- salva <file>` e tienila altrove: se va persa, gli utenti dovranno scaricare a mano una versione con una chiave nuova.
-
-Quando la release esce, `.github/workflows/samware.yml` aggiorna da solo samware.it, che riporta le release con un blocco `samware` nelle note. Usa il secret `SAMWARE_TOKEN`, senza scadenza. GitHub però elimina i token non usati per un anno: se il workflow fallisce con 401 va ricreato.
-
 L'exe non è compresso di proposito: la compressione dimezza il file ma raddoppia la memoria usata nell'area di notifica.
 
-L'exe piccolo usa il .NET installato e ne riceve gli aggiornamenti. Quello delle release contiene la versione di .NET fornita con l'SDK: prima di una nuova release aggiorna l'SDK, così include le ultime correzioni.
+L'exe piccolo usa il .NET installato e ne riceve gli aggiornamenti. Quello delle release contiene la versione di .NET fornita con l'SDK.
 
 I test normali usano dispositivi simulati e un piccolo programma di prova. Quelli che cambiano davvero le impostazioni e le ripristinano sono disattivati; si scelgono così:
 

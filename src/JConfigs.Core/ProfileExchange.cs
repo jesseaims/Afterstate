@@ -26,27 +26,28 @@ public sealed class ProfileExchange(ActionRegistry registry)
 
     public ImportResult ImportFile(string path)
     {
-        if (new FileInfo(path).Length > MaxBytes) throw new ImportException("Il file supera 2 MB: non sembra un'esportazione di JConfigs.");
+        if (new FileInfo(path).Length > MaxBytes) throw new ImportException(L.T("Il file supera 2 MB: non sembra un'esportazione di JConfigs."));
         return Import(File.ReadAllText(path));
     }
 
     public ImportResult Import(string json)
     {
         Envelope env;
-        try { env = JsonSerializer.Deserialize<Envelope>(json, Json.Options) ?? throw new ImportException("Il file è vuoto."); }
-        catch (JsonException ex) { throw new ImportException($"Il file non è una configurazione valida (riga {ex.LineNumber + 1})."); }
-        if (env.Format != FormatId) throw new ImportException("Il file non è un'esportazione di JConfigs.");
-        if (env.Version is < 1 or > CurrentVersion) throw new ImportException($"Versione {env.Version} non supportata: aggiorna JConfigs.");
+        try { env = JsonSerializer.Deserialize<Envelope>(json, Json.Options) ?? throw new ImportException(L.T("Il file è vuoto.")); }
+        catch (JsonException ex) { throw new ImportException(L.F($"Il file non è una configurazione valida (riga {ex.LineNumber + 1}).")); }
+        catch (ArgumentException) { throw new ImportException(L.T("Il file non è valido: un'azione ripete più volte lo stesso parametro.")); }
+        if (env.Format != FormatId) throw new ImportException(L.T("Il file non è un'esportazione di JConfigs."));
+        if (env.Version is < 1 or > CurrentVersion) throw new ImportException(L.F($"Versione {env.Version} non supportata: aggiorna JConfigs."));
         env.Profiles = [.. (env.Profiles ?? []).Where(p => p is not null)];
-        if (env.Profiles.Count == 0) throw new ImportException("Il file non contiene profili.");
-        if (env.Profiles.Count > 200) throw new ImportException("Troppi profili in un solo file.");
+        if (env.Profiles.Count == 0) throw new ImportException(L.T("Il file non contiene profili."));
+        if (env.Profiles.Count > 200) throw new ImportException(L.T("Troppi profili in un solo file."));
 
         var warnings = new List<string>();
         foreach (var p in env.Profiles)
         {
             Normalize(p);
             var unknown = p.AllActions().Where(a => registry.Find(a.Type) is null).Select(a => a.Type).Distinct().ToList();
-            if (unknown.Count > 0) throw new ImportException($"«{p.Name}» usa azioni non supportate: {string.Join(", ", unknown)}.");
+            if (unknown.Count > 0) throw new ImportException(L.F($"«{p.Name}» usa azioni non supportate: {string.Join(", ", unknown)}."));
             p.Id = Guid.NewGuid();
             foreach (var a in p.AllActions()) a.Id = Guid.NewGuid();
             p.Enabled = p.MonitorAtLogin = false;
@@ -70,7 +71,7 @@ public sealed class ProfileExchange(ActionRegistry registry)
     /// <summary>Un JSON valido può contenere null espliciti o numeri fuori scala: li riporta a valori sicuri.</summary>
     public static void Normalize(Profile p)
     {
-        p.Name = string.IsNullOrWhiteSpace(p.Name) ? "Profilo senza nome" : p.Name.Trim();
+        p.Name = string.IsNullOrWhiteSpace(p.Name) ? L.T("Profilo senza nome") : p.Name.Trim();
         if (p.Name.Length > 100) p.Name = p.Name[..100];
         p.Notes ??= "";
         p.IconPath ??= "";

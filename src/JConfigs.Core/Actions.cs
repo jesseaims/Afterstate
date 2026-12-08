@@ -53,7 +53,7 @@ public interface IActionHandler
     /// <summary>Vero solo per le impostazioni native di Windows su schermo, audio e puntatore: le uniche ammesse da «Solo impostazioni di Windows».</summary>
     bool WindowsNative => false;
     /// <summary>Perché l'azione non è un'impostazione nativa, per spiegarlo nell'editor.</summary>
-    string NotNativeReason => Experimental ? "usa un'integrazione sperimentale" : "avvia, apre o chiude altri programmi";
+    string NotNativeReason => Experimental ? L.T("usa un'integrazione sperimentale") : L.T("avvia, apre o chiude altri programmi");
     /// <summary>Risorse che l'azione può cambiare, senza attendere dispositivi o app. Serve a mostrare i conflitti tra profili.</summary>
     IEnumerable<string> Touches(JsonObject p, Profile profile) => [];
 }
@@ -141,7 +141,7 @@ public sealed class ActionRegistry
     public bool HasAdapter(string kind) => _adapters.ContainsKey(kind);
 
     public IResourceAdapter Adapter(string kind) =>
-        _adapters.GetValueOrDefault(kind) ?? throw new ActionException($"Tipo di risorsa non supportato: {kind}");
+        _adapters.GetValueOrDefault(kind) ?? throw new ActionException(L.F($"Tipo di risorsa non supportato: {kind}"));
 
     public string Title(ActionItem a) => Find(a.Type)?.Title ?? a.Type;
 
@@ -158,7 +158,7 @@ public sealed class ActionRegistry
         return h is { WindowsNative: true, Experimental: false } and ISettingHandler ? null : BlockedText(h);
     }
 
-    public static string BlockedText(IActionHandler? h) => $"Non disponibile con «Solo impostazioni di Windows»: {h?.NotNativeReason ?? "tipo di azione sconosciuto"}";
+    public static string BlockedText(IActionHandler? h) => L.F($"Non disponibile con «Solo impostazioni di Windows»: {h?.NotNativeReason ?? L.T("tipo di azione sconosciuto")}");
 
     public sealed record Conflict(Profile Other, int Priority, bool OtherWins);
 
@@ -186,15 +186,15 @@ public sealed class ActionRegistry
     public IReadOnlyList<string> Validate(ActionItem a)
     {
         var h = Find(a.Type);
-        if (h is null) return [$"Tipo di azione sconosciuto: «{a.Type}»"];
+        if (h is null) return [L.F($"Tipo di azione sconosciuto: «{a.Type}»")];
         var errors = new List<string>();
-        if (a.Priority is < 0 or > 100) errors.Add("La priorità deve essere tra 0 e 100");
-        if (a.DelayMs is < 0 or > 600_000) errors.Add("Il ritardo deve essere tra 0 e 600 secondi");
+        if (a.Priority is < 0 or > 100) errors.Add(L.T("La priorità deve essere tra 0 e 100"));
+        if (a.DelayMs is < 0 or > 600_000) errors.Add(L.T("Il ritardo deve essere tra 0 e 600 secondi"));
         errors.AddRange(ValidateParams(h, a.Params));
         if (h is ISettingHandler && a.Restore == RestoreMode.Explicit)
         {
-            if (a.RestoreParams is null) errors.Add("Manca il valore da applicare all'uscita");
-            else errors.AddRange(ValidateParams(h, MergeRestore(h, a)).Select(e => "All'uscita: " + e));
+            if (a.RestoreParams is null) errors.Add(L.T("Manca il valore da applicare all'uscita"));
+            else errors.AddRange(ValidateParams(h, MergeRestore(h, a)).Select(e => L.T("All'uscita: ") + e));
         }
         return errors;
     }
@@ -215,25 +215,25 @@ public sealed class ActionRegistry
             var node = p[s.Key];
             if (node is null || (node is JsonValue v && v.ToString().Length == 0))
             {
-                if (s.Required) errors.Add($"«{s.Label}» è obbligatorio");
+                if (s.Required) errors.Add(L.F($"«{s.Label}» è obbligatorio"));
                 continue;
             }
-            if (node is not JsonValue value) { errors.Add($"«{s.Label}» ha un formato non valido"); continue; }
+            if (node is not JsonValue value) { errors.Add(L.F($"«{s.Label}» ha un formato non valido")); continue; }
             switch (s.Kind)
             {
                 case ParamKind.Integer or ParamKind.Percent:
                     int min = s.Kind == ParamKind.Percent ? 0 : s.Min, max = s.Kind == ParamKind.Percent ? 100 : s.Max;
                     if (!double.TryParse(value.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) || d != Math.Floor(d) || d < min || d > max)
-                        errors.Add($"«{s.Label}» deve essere un numero intero tra {min} e {max}");
+                        errors.Add(L.F($"«{s.Label}» deve essere un numero intero tra {min} e {max}"));
                     break;
                 case ParamKind.Toggle or ParamKind.OptionalToggle:
-                    if (p.OptBool(s.Key) is null) errors.Add($"«{s.Label}» deve essere vero o falso");
+                    if (p.OptBool(s.Key) is null) errors.Add(L.F($"«{s.Label}» deve essere vero o falso"));
                     break;
                 case ParamKind.Choice:
-                    if (s.Choices.All(c => c.Value != value.ToString())) errors.Add($"«{s.Label}»: valore «{value}» non previsto");
+                    if (s.Choices.All(c => c.Value != value.ToString())) errors.Add(L.F($"«{s.Label}»: valore «{value}» non previsto"));
                     break;
                 default:
-                    if (value.ToString().Length > 4096) errors.Add($"«{s.Label}» è troppo lungo");
+                    if (value.ToString().Length > 4096) errors.Add(L.F($"«{s.Label}» è troppo lungo"));
                     break;
             }
         }
@@ -244,13 +244,13 @@ public sealed class ActionRegistry
     public IReadOnlyList<string> Validate(Profile p)
     {
         var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(p.Name)) errors.Add("Il profilo non ha un nome");
-        if (p.Matchers.Count == 0) errors.Add("Nessuna applicazione associata");
+        if (string.IsNullOrWhiteSpace(p.Name)) errors.Add(L.T("Il profilo non ha un nome"));
+        if (p.Matchers.Count == 0) errors.Add(L.T("Nessuna applicazione associata"));
         foreach (var m in p.Matchers)
         {
-            if (string.IsNullOrWhiteSpace(m.Value)) errors.Add("Un'applicazione associata è vuota");
-            else if (m.Kind == MatchKind.FullPath && !Path.IsPathFullyQualified(m.Value)) errors.Add($"Percorso non completo: {m.Value}");
-            else if (m.Kind == MatchKind.Name && m.Value.IndexOfAny(['\\', '/', '*', '?']) >= 0) errors.Add($"Nome di processo non valido: {m.Value}");
+            if (string.IsNullOrWhiteSpace(m.Value)) errors.Add(L.T("Un'applicazione associata è vuota"));
+            else if (m.Kind == MatchKind.FullPath && !Path.IsPathFullyQualified(m.Value)) errors.Add(L.F($"Percorso non completo: {m.Value}"));
+            else if (m.Kind == MatchKind.Name && m.Value.IndexOfAny(['\\', '/', '*', '?']) >= 0) errors.Add(L.F($"Nome di processo non valido: {m.Value}"));
         }
         foreach (var e in Enum.GetValues<ProfileEvent>())
         {
@@ -259,18 +259,34 @@ public sealed class ActionRegistry
             {
                 i++;
                 if (Blocked(p, a) is not null) continue; // non verrà eseguita
-                errors.AddRange(Validate(a).Select(x => $"{EventName(e)}, azione {i} ({Title(a)}): {x}"));
+                errors.AddRange(Validate(a).Select(x => L.F($"{EventName(e)}, azione {i} ({Title(a)}): {x}")));
             }
         }
         return errors;
     }
 
+    /// <summary>
+    /// Parametri da mostrare a chi approva un'azione importata, uno per riga. Gli a capo e i caratteri invisibili
+    /// diventano visibili: un valore non può fingersi un'altra voce né nascondere una parte di sé.
+    /// </summary>
+    public IEnumerable<string> ReviewLines(ActionItem a)
+    {
+        var specs = Find(a.Type)?.Specs ?? [];
+        foreach (var (key, value) in a.Params)
+        {
+            if (value?.ToString() is not { Length: > 0 } text) continue;
+            text = text switch { "true" => L.T("Sì"), "false" => "No", _ => text };
+            var plain = string.Concat(text.ReplaceLineEndings("⏎").Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format ? '□' : c));
+            yield return $"{specs.FirstOrDefault(s => s.Key == key)?.Label ?? key}: {plain}";
+        }
+    }
+
     public static string EventName(ProfileEvent e) => e switch
     {
-        ProfileEvent.Start => "All'avvio",
-        ProfileEvent.Exit => "Alla chiusura",
-        ProfileEvent.Focus => "Entrata in primo piano",
-        _ => "Uscita dal primo piano",
+        ProfileEvent.Start => L.T("All'avvio"),
+        ProfileEvent.Exit => L.T("Alla chiusura"),
+        ProfileEvent.Focus => L.T("Entrata in primo piano"),
+        _ => L.T("Uscita dal primo piano"),
     };
 }
 

@@ -28,15 +28,15 @@ public static class Ui
 
     public static (string Text, Brush Color) State(ProfileState s) => s switch
     {
-        ProfileState.Active => ("Applicato", Brush("Accent")),
-        ProfileState.Applying => ("In applicazione", Brush("Accent")),
-        ProfileState.Failed => ("Errore", Brush("Danger")),
-        ProfileState.Held => ("Fermo", Brush("Amber")),
-        ProfileState.NeedsReview => ("Da esaminare", Brush("Amber")),
-        ProfileState.Paused => ("Sospeso", Brush("Amber")),
-        ProfileState.Waiting => ("In attesa", Brush("Muted")),
-        ProfileState.Idle => ("Non monitorato", Brush("ControlLine")),
-        _ => ("Disabilitato", Brush("ControlLine")),
+        ProfileState.Active => (L.T("Applicato"), Brush("Accent")),
+        ProfileState.Applying => (L.T("In applicazione"), Brush("Accent")),
+        ProfileState.Failed => (L.T("Errore"), Brush("Danger")),
+        ProfileState.Held => (L.T("Fermo"), Brush("Amber")),
+        ProfileState.NeedsReview => (L.T("Da esaminare"), Brush("Amber")),
+        ProfileState.Paused => (L.T("Sospeso"), Brush("Amber")),
+        ProfileState.Waiting => (L.T("In attesa"), Brush("Muted")),
+        ProfileState.Idle => (L.T("Non monitorato"), Brush("ControlLine")),
+        _ => (L.T("Disabilitato"), Brush("ControlLine")),
     };
 
     public static TextBlock Text(string text, string style = "Hint", double top = 0) => new() { Text = style == "Hint" ? Bare(text) : text, Style = Style(style), Margin = new Thickness(0, top, 0, style == "Label" ? 8 : 0), TextWrapping = TextWrapping.Wrap };
@@ -100,19 +100,19 @@ public static class Ui
     public static bool? AskSave(Window owner, string name)
     {
         bool? result = null;
-        var w = new Window { Title = "Modifiche non salvate", Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize };
+        var w = new Window { Title = L.T("Modifiche non salvate"), Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize };
         Dialog(w, owner);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 24, 0, 0) };
-        var save = new Button { Content = "Salva", Style = Style("Primary"), IsDefault = true, Margin = new Thickness(8, 0, 0, 0) };
-        var discard = new Button { Content = "Scarta", Margin = new Thickness(8, 0, 0, 0) };
+        var save = new Button { Content = L.T("Salva"), Style = Style("Primary"), IsDefault = true, Margin = new Thickness(8, 0, 0, 0) };
+        var discard = new Button { Content = L.T("Scarta"), Margin = new Thickness(8, 0, 0, 0) };
         save.Click += (_, _) => { result = true; w.Close(); };
         discard.Click += (_, _) => { result = false; w.Close(); };
-        buttons.Children.Add(new Button { Content = "Annulla", IsCancel = true });
+        buttons.Children.Add(new Button { Content = L.T("Annulla"), IsCancel = true });
         buttons.Children.Add(discard);
         buttons.Children.Add(save);
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
-        panel.Children.Add(Text($"Salvare le modifiche a «{name}»?", "H2"));
-        panel.Children.Add(Text("Se le scarti, il profilo torna all'ultima versione salvata.", top: 8));
+        panel.Children.Add(Text(L.F($"Salvare le modifiche a «{name}»?"), "H2"));
+        panel.Children.Add(Text(L.T("Se le scarti, il profilo torna all'ultima versione salvata."), top: 8));
         panel.Children.Add(buttons);
         w.Content = panel;
         w.Loaded += (_, _) => save.Focus();
@@ -120,13 +120,13 @@ public static class Ui
         return result;
     }
 
-    public static bool Confirm(Window owner, string title, string text, string action, string? cancel = "Annulla")
+    public static bool Confirm(Window owner, string title, string text, string action, bool canCancel = true)
     {
-        var ok = new Button { Content = action, Style = Style("Primary"), IsDefault = cancel is null, Margin = new Thickness(8, 0, 0, 0) };
+        var ok = new Button { Content = action, Style = Style("Primary"), IsDefault = !canCancel, Margin = new Thickness(8, 0, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 24, 0, 0) };
         var w = new Window { Title = title, Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize };
         Dialog(w, owner);
-        if (cancel is not null) buttons.Children.Add(new Button { Content = cancel, IsCancel = true });
+        if (canCancel) buttons.Children.Add(new Button { Content = L.T("Annulla"), IsCancel = true });
         buttons.Children.Add(ok);
         ok.Click += (_, _) => w.DialogResult = true;
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
@@ -138,7 +138,7 @@ public static class Ui
         return w.ShowDialog() == true;
     }
 
-    public static void Info(Window owner, string title, string text) => Confirm(owner, title, text, "Ho capito", null);
+    public static void Info(Window owner, string title, string text) => Confirm(owner, title, text, L.T("Ho capito"), canCancel: false);
 
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
 }

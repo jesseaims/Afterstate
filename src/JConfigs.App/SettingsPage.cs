@@ -17,49 +17,49 @@ public sealed class SettingsPage : UserControl, IPage
         (_host, _window) = (host, window);
         var s = host.Settings;
         var root = new StackPanel { Margin = new Thickness(32, 20, 32, 16) };
-        root.Children.Add(new TextBlock { Text = "Impostazioni", Style = Ui.Style("H1"), Margin = new Thickness(0, 0, 0, 20) });
+        root.Children.Add(new TextBlock { Text = L.T("Impostazioni"), Style = Ui.Style("H1"), Margin = new Thickness(0, 0, 0, 20) });
 
         _autostart = new CheckBox();
         Ui.OnToggle(_autostart, () =>
         {
             if (_autostart.IsChecked == Autostart.IsEnabled) return;
-            try { Autostart.Set(_autostart.IsChecked == true); host.Log.Info("Avvio", Autostart.IsEnabled ? "Avvio con Windows attivato" : "Avvio con Windows disattivato"); }
-            catch (Exception ex) when (ex is UnauthorizedAccessException or System.IO.IOException or System.Security.SecurityException) { Ui.Info(_window, "Avvio con Windows", ex.Message); }
+            try { Autostart.Set(_autostart.IsChecked == true); host.Log.Info(L.T("Avvio"), Autostart.IsEnabled ? L.T("Avvio con Windows attivato") : L.T("Avvio con Windows disattivato")); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.IO.IOException or System.Security.SecurityException) { Ui.Info(_window, L.T("Avvio con Windows"), Errors.Text(ex)); }
             Refresh();
         });
-        root.Children.Add(Group("Avvio e finestra",
-            Row(_autostart, "Avvia JConfigs con Windows", "Parte nell'area di notifica, senza privilegi di amministratore. Cerca subito solo le app dei profili abilitati con «Monitora all'accesso a Windows»."),
-            Row(Toggle(s.CloseToTray, v => s.CloseToTray = v), "Resta attiva quando chiudo la finestra", "Se è spento, chiudere la finestra ripristina le impostazioni ed esce")));
+        root.Children.Add(Group(L.T("Avvio e finestra"),
+            Row(_autostart, L.T("Avvia JConfigs con Windows"), L.T("Parte nell'area di notifica, senza privilegi di amministratore. Cerca subito solo le app dei profili abilitati con «Monitora all'accesso a Windows».")),
+            Row(Toggle(s.CloseToTray, v => s.CloseToTray = v), L.T("Resta attiva quando chiudo la finestra"), L.T("Se è spento, chiudere la finestra ripristina le impostazioni ed esce"))));
 
-        root.Children.Add(Group("Notifiche",
-            Row(Toggle(s.NotifyOnError, v => s.NotifyOnError = v), "Quando un'azione non riesce", "Indica profilo e azione precisa"),
-            Row(Toggle(s.NotifyOnApply, v => s.NotifyOnApply = v), "Quando un profilo viene applicato", "")));
+        root.Children.Add(Group(L.T("Notifiche"),
+            Row(Toggle(s.NotifyOnError, v => s.NotifyOnError = v), L.T("Quando un'azione non riesce"), L.T("Indica profilo e azione precisa")),
+            Row(Toggle(s.NotifyOnApply, v => s.NotifyOnApply = v), L.T("Quando un profilo viene applicato"), "")));
 
-        var poll = new ComboBox { ItemsSource = new Option[] { new("1000", "Ogni secondo"), new("2000", "Ogni 2 secondi"), new("5000", "Ogni 5 secondi"), new("10000", "Ogni 10 secondi") }, Width = 170 };
+        var poll = new ComboBox { ItemsSource = new Option[] { new("1000", L.T("Ogni secondo")), new("2000", L.T("Ogni 2 secondi")), new("5000", L.T("Ogni 5 secondi")), new("10000", L.T("Ogni 10 secondi")) }, Width = 170 };
         poll.SelectedItem = poll.Items.Cast<Option>().FirstOrDefault(o => o.Value == s.PollIntervalMs.ToString()) ?? poll.Items[1];
         poll.SelectionChanged += (_, _) => { s.PollIntervalMs = int.Parse(((Option)poll.SelectedItem).Value); host.SaveSettings(); host.Monitor.SetInterval(s.PollIntervalMs); };
-        System.Windows.Automation.AutomationProperties.SetName(poll, "Controllo periodico dei processi");
-        root.Children.Add(Group("Rilevamento",
-            Row(poll, "Controllo periodico dei processi", "Le app con una finestra e le chiusure vengono rilevate subito. Questo controllo copre i programmi che partono senza finestra.")));
+        System.Windows.Automation.AutomationProperties.SetName(poll, L.T("Controllo periodico dei processi"));
+        root.Children.Add(Group(L.T("Rilevamento"),
+            Row(poll, L.T("Controllo periodico dei processi"), L.T("Le app con una finestra e le chiusure vengono rilevate subito. Questo controllo copre i programmi che partono senza finestra."))));
 
-        root.Children.Add(Group("Funzioni sperimentali",
-            Row(Toggle(s.ExperimentalDisplayScale, v => s.ExperimentalDisplayScale = v), "Scala dello schermo per monitor", "Metodo non documentato di Windows. Viene usato solo se la lettura coincide con quella ufficiale, e ogni cambio è verificato."),
-            Row(Toggle(s.ExperimentalDefaultDevice, v => s.ExperimentalDefaultDevice = v), "Cambio dell'uscita audio predefinita", "Interfaccia non documentata di Windows. Il risultato viene sempre riletto.")));
+        root.Children.Add(Group(L.T("Funzioni sperimentali"),
+            Row(Toggle(s.ExperimentalDisplayScale, v => s.ExperimentalDisplayScale = v), L.T("Scala dello schermo per monitor"), L.T("Metodo non documentato di Windows. Viene usato solo se la lettura coincide con quella ufficiale, e ogni cambio è verificato.")),
+            Row(Toggle(s.ExperimentalDefaultDevice, v => s.ExperimentalDefaultDevice = v), L.T("Cambio dell'uscita audio predefinita"), L.T("Interfaccia non documentata di Windows. Il risultato viene sempre riletto."))));
 
-        var scan = new Button { Content = "Rileva dispositivi", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 20) };
+        var scan = new Button { Content = L.T("Rileva dispositivi"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 20) };
         scan.Click += async (_, _) => { scan.IsEnabled = false; await ScanAsync(); scan.IsEnabled = true; };
-        _devices.Children.Add(Ui.Text("Controlla monitor, audio e mouse senza modificare nulla"));
-        root.Children.Add(Group("Dispositivi", _devices, scan));
+        _devices.Children.Add(Ui.Text(L.T("Controlla monitor, audio e mouse senza modificare nulla")));
+        root.Children.Add(Group(L.T("Dispositivi"), _devices, scan));
 
-        var wooting = new Button { Content = "Guida a Wooting App Linking", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 8, 0) };
+        var wooting = new Button { Content = L.T("Guida a Wooting App Linking"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 8, 0) };
         wooting.Click += (_, _) => WootingGuide.Show(_window);
-        var folder = new Button { Content = "Apri cartella dati" };
+        var folder = new Button { Content = L.T("Apri cartella dati") };
         folder.Click += (_, _) => App.OpenShell(host.Store.Folder);
-        var quit = new Button { Content = "Esci da JConfigs", Margin = new Thickness(8, 0, 0, 0) };
+        var quit = new Button { Content = L.T("Esci da JConfigs"), Margin = new Thickness(8, 0, 0, 0) };
         quit.Click += (_, _) => _ = ((App)Application.Current).ExitAsync();
         var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 16) };
         foreach (var b in new[] { wooting, folder, quit }) bar.Children.Add(b);
-        root.Children.Add(Group("Altro", bar,
+        root.Children.Add(Group(L.T("Altro"), bar,
             new TextBlock { Text = $"JConfigs {typeof(App).Assembly.GetName().Version?.ToString(3)} · .NET {Environment.Version} · {host.Store.Folder}", Style = Ui.Style("Code"), Foreground = Ui.Brush("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) }));
 
         Content = new ScrollViewer { Content = Ui.Cap(root, 984), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
@@ -127,13 +127,13 @@ public sealed class SettingsPage : UserControl, IPage
             foreach (var m in Displays.All(true))
             {
                 var scale = Displays.ReadScale(m);
-                l.Add((m.Name + (m.Primary ? " (principale)" : ""), $"{new DisplayModeAdapter().Format(Displays.Read(m))} · {Displays.Modes(m).Count} modalità · scala {(scale is null ? "non verificabile" : scale.Current + "%")}"));
+                l.Add((m.Name + (m.Primary ? L.T(" (principale)") : ""), L.F($"{new DisplayModeAdapter().Format(Displays.Read(m))} · {Displays.Modes(m).Count} modalità · scala {(scale is null ? L.T("non verificabile") : scale.Current + "%")}")));
             }
-            foreach (var d in CoreAudio.Devices(false, true).Where(d => d.Default)) l.Add((d.Name, $"uscita predefinita · {CoreAudio.GetVolume(d.Id) * 100:0}%"));
-            foreach (var d in CoreAudio.Devices(true, true).Where(d => d.Default)) l.Add((d.Name, $"microfono predefinito · {CoreAudio.GetVolume(d.Id) * 100:0}%"));
-            try { var name = RazerMouse.Detect(); l.Add((name ?? "Mouse Razer", name is null ? "nessuna risposta: se è wireless muovilo e riprova" : $"{RazerMouse.Read().X} DPI hardware")); }
-            catch (ResourceUnavailableException ex) { l.Add(("Mouse Razer", ex.Message)); }
-            l.Add(("Script RobrunStretch", LegacyScript.IsRunning ? "in esecuzione" : LegacyScript.IsInstalled ? "parte con Windows" : "non attivo"));
+            foreach (var d in CoreAudio.Devices(false, true).Where(d => d.Default)) l.Add((d.Name, L.F($"uscita predefinita · {CoreAudio.GetVolume(d.Id) * 100:0}%")));
+            foreach (var d in CoreAudio.Devices(true, true).Where(d => d.Default)) l.Add((d.Name, L.F($"microfono predefinito · {CoreAudio.GetVolume(d.Id) * 100:0}%")));
+            try { var name = RazerMouse.Detect(); l.Add((name ?? L.T("Mouse Razer"), name is null ? L.T("nessuna risposta: se è wireless muovilo e riprova") : L.F($"{RazerMouse.Read().X} DPI hardware"))); }
+            catch (ResourceUnavailableException ex) { l.Add((L.T("Mouse Razer"), ex.Message)); }
+            l.Add((L.T("Script RobrunStretch"), LegacyScript.IsRunning ? L.T("in esecuzione") : LegacyScript.IsInstalled ? L.T("parte con Windows") : L.T("non attivo")));
             return l;
         });
         _devices.Children.Clear();

@@ -67,13 +67,13 @@ public sealed class ProcessTracker
         foreach (var m in profile.Matchers)
         {
             if (m.Scope != MatchScope.ChildrenOnly && Direct(m, node.Info) is { } why)
-                return ($"{node.Info.Name} (PID {node.Info.Pid}) corrisponde per {why}", node.Info);
+                return (L.F($"{node.Info.Name} (PID {node.Info.Pid}) corrisponde per {why}"), node.Info);
             if (m.Scope == MatchScope.ProcessOnly) continue;
             if (m.ChildName.Length > 0 && !SameName(m.ChildName, node.Info.Name)) continue;
             int depth = 0;
             for (var a = node.Parent; a is not null && depth < 16; a = a.Parent, depth++)
                 if (Direct(m, a.Info) is not null)
-                    return ($"{node.Info.Name} (PID {node.Info.Pid}) è stato avviato da {a.Info.Name}", a.Info);
+                    return (L.F($"{node.Info.Name} (PID {node.Info.Pid}) è stato avviato da {a.Info.Name}"), a.Info);
         }
         return null;
     }
@@ -81,10 +81,10 @@ public sealed class ProcessTracker
     private static string? Direct(ProcessMatcher m, ProcessInfo p)
     {
         if (string.IsNullOrWhiteSpace(m.Value)) return null;
-        if (m.Kind == MatchKind.Name) return SameName(m.Value, p.Name) ? "nome" : null;
-        if (p.Path is not null) return string.Equals(Normalize(m.Value), p.Path, StringComparison.OrdinalIgnoreCase) ? "percorso completo" : null;
+        if (m.Kind == MatchKind.Name) return SameName(m.Value, p.Name) ? L.T("nome") : null;
+        if (p.Path is not null) return string.Equals(Normalize(m.Value), p.Path, StringComparison.OrdinalIgnoreCase) ? L.T("percorso completo") : null;
         // Alcuni processi protetti non rivelano il percorso: resta solo il nome.
-        return SameName(Path.GetFileName(m.Value), p.Name) ? "nome (percorso non leggibile)" : null;
+        return SameName(Path.GetFileName(m.Value), p.Name) ? L.T("nome (percorso non leggibile)") : null;
     }
 
     private static string Normalize(string path)

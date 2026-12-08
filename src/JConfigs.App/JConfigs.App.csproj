@@ -10,7 +10,6 @@
     <SelfContained>false</SelfContained>
     <TieredPGO>false</TieredPGO>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
-    <UseSystemResourceKeys>true</UseSystemResourceKeys>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\JConfigs.Core\JConfigs.Core.csproj" />

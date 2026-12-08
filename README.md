@@ -2,10 +2,12 @@
 
 Applica un profilo di impostazioni quando si apre un gioco o un'app e rimette tutto com'era quando si chiude. Funziona offline, senza account, telemetria o privilegi di amministratore.
 
+*The app is also available in English: [how to switch](#lingua--language).*
+
 ## Avvio
 
 1. Scarica [**JConfigs.exe**](https://github.com/jesseaims/JConfigs/releases/latest/download/JConfigs.exe). Serve solo **Windows 10/11 x64**: .NET è già incluso.
-2. Mettilo dove vuoi, per esempio in `%LOCALAPPDATA%\Programs\JConfigs`, e aprilo. L'exe non ha una firma digitale, quindi Windows può mostrare un avviso al primo avvio.
+2. Spostalo in una cartella tutta sua, per esempio `%LOCALAPPDATA%\Programs\JConfigs`, e aprilo da lì. Evita di usarlo da Download: Windows può caricare librerie (`.dll`) che si trovano accanto a un exe, anche se scaricate da altri. L'exe non ha una firma digitale, quindi al primo avvio Windows può mostrare l'avviso SmartScreen: premi **Ulteriori informazioni**, controlla che il nome sia `JConfigs.exe`, poi **Esegui comunque**.
 3. Chiudendo la finestra l'app resta nell'area di notifica. Per terminarla usa **Esci** nel menu dell'icona.
 
 L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Avvia JConfigs con Windows**; quali giochi seguire all'accesso si sceglie [profilo per profilo](#monitoraggio-allaccesso-a-windows). Se sposti l'exe, aprilo una volta: il percorso registrato si aggiorna da solo.
@@ -13,6 +15,14 @@ L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Av
 **Se usavi JConfiguration.** È il vecchio nome di questa app, fino alla 1.0.1. Scegli **Esci** dal menu della sua icona, apri `JConfigs.exe` ed elimina il vecchio exe: profili, impostazioni e avvio con Windows passano da soli al nome nuovo.
 
 Per disinstallare: spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e le cartelle `%LOCALAPPDATA%\JConfigs` e `%TEMP%\.net\JConfigs`.
+
+## Lingua / Language
+
+L'interfaccia è in italiano e in inglese. Per cambiarla premi **Italiano** o **English** in fondo alla barra laterale, visibile in ogni pagina (**IT** ed **EN** con la finestra stretta): vale subito, senza riavviare e senza toccare i profili applicati.
+
+Al primissimo avvio l'app segue la lingua di Windows: italiano se Windows è in italiano, altrimenti inglese. Chi aggiorna da una versione precedente resta in italiano finché non sceglie. Nomi, note e dati dei profili non vengono tradotti, e le righe già scritte nel registro restano nella lingua in cui sono nate.
+
+**In English:** press **English** at the bottom of the sidebar (**EN** when the window is narrow). It applies right away. Profiles are not modified.
 
 ## Se usi già lo script RobrunStretch: disattivalo
 
@@ -110,6 +120,8 @@ La cartella dati è `%LOCALAPPDATA%\JConfigs`:
 | `settings.json` | Preferenze |
 | `recovery.json` | Valori originali ancora da ripristinare. Non eliminarlo con un profilo applicato |
 | `activity.log` | Registro, a dimensione limitata |
+| `*.bak` | Copia del salvataggio precedente. Se il file principale è danneggiato, l'app riparte da questa e lo segnala |
+| `*.corrotto` | File illeggibili, conservati per recuperarne il contenuto a mano |
 
 ## Se due profili cambiano la stessa impostazione
 
@@ -170,6 +182,10 @@ Con `--data-dir <cartella>` l'app usa dati separati, comodi per gli esperimenti.
 - `src/JConfigs.Core`: profili, riconoscimento dei processi, motore, conflitti, recupero.
 - `src/JConfigs.Windows`: schermo, audio, mouse, processi e catalogo delle azioni.
 - `src/JConfigs.App`: interfaccia WPF e area di notifica.
+
+### Testi e traduzioni
+
+Nel codice i testi si scrivono in italiano dentro `L.T("…")`, o `L.F($"…")` se contengono valori; nello XAML con `{local:T '…'}`. La versione inglese va in `src/JConfigs.Core/English.json`, dove l'italiano fa da chiave. I test falliscono se manca una traduzione, se ne resta una inutilizzata o se i segnaposto non coincidono.
 
 ### Aggiungere un'azione
 

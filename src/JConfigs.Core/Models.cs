@@ -55,7 +55,7 @@ public sealed class ActionItem
 public sealed class Profile
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public string Name { get; set; } = "Nuovo profilo";
+    public string Name { get; set; } = L.T("Nuovo profilo");
     public string Notes { get; set; } = "";
     public bool Enabled { get; set; }
     /// <summary>Se JConfigs parte con Windows, inizia subito a cercare questa app. Non esegue nulla da sola.</summary>
@@ -100,6 +100,8 @@ public sealed class AppSettings
     public bool ExperimentalDefaultDevice { get; set; }
     public int PollIntervalMs { get; set; } = 2000;
     public bool TrayHintShown { get; set; }
+    /// <summary>«it» o «en». Manca nei file scritti fino alla 1.2.1, che erano solo in italiano.</summary>
+    public string? Language { get; set; }
 }
 
 public sealed record ProcessInfo(int Pid, long StartTime, int ParentPid, string Name, string? Path);

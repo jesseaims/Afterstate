@@ -33,7 +33,8 @@ public sealed class AutomationEngine : IAsyncDisposable
         public readonly CancellationTokenSource Cts = new();
         public CancellationTokenSource FocusCts = new();
         public volatile IReadOnlyList<ProcessInfo> Triggers = [];
-        public volatile string Reason = "";
+        /// <summary>Calcolato quando serve, così segue la lingua scelta.</summary>
+        public volatile Func<string> Reason = () => "";
         public volatile string? Error;
         public volatile bool Applying;
         public volatile bool Held;
@@ -96,7 +97,7 @@ public sealed class AutomationEngine : IAsyncDisposable
         if (atLogin)
         {
             var idle = _profiles.Where(p => p.Enabled && !p.MonitorAtLogin).Select(p => p.Name).ToList();
-            _log.Info("Motore", $"Accesso a Windows: profili monitorati {_monitored.Count}" + (idle.Count > 0 ? $". Da avviare a mano: {string.Join(", ", idle)}" : ""));
+            _log.Info(L.T("Motore"), L.F($"Accesso a Windows: profili monitorati {_monitored.Count}") + (idle.Count > 0 ? L.F($". Da avviare a mano: {string.Join(", ", idle)}") : ""));
         }
         _paused = paused;
         _started = true;
@@ -113,7 +114,7 @@ public sealed class AutomationEngine : IAsyncDisposable
         await foreach (var work in _queue.Reader.ReadAllAsync())
         {
             try { await work(); }
-            catch (Exception ex) { _log.Error("Motore", ex.Message); }
+            catch (Exception ex) { _log.Error(L.T("Motore"), Errors.Text(ex)); }
             UpdateView();
         }
     }
@@ -124,7 +125,7 @@ public sealed class AutomationEngine : IAsyncDisposable
         bool queued = _queue.Writer.TryWrite(async () =>
         {
             try { await work(); done.TrySetResult(); }
-            catch (Exception ex) { done.TrySetResult(); _log.Error("Motore", ex.ToString()); }
+            catch (Exception ex) { done.TrySetResult(); _log.Error(L.T("Motore"), ex.ToString()); }
         });
         if (!queued) done.TrySetResult();
         return done.Task;
@@ -151,7 +152,7 @@ public sealed class AutomationEngine : IAsyncDisposable
             await DrainAsync();
             await _arbiter.ReleaseAsync(_ => true);
         });
-        if (await Task.WhenAny(work, Task.Delay(timeout)) != work) _log.Warn("Motore", "Ripristino non completato in tempo: verrà ripreso al prossimo avvio");
+        if (await Task.WhenAny(work, Task.Delay(timeout)) != work) _log.Warn(L.T("Motore"), L.T("Ripristino non completato in tempo: verrà ripreso al prossimo avvio"));
         _queue.Writer.TryComplete();
     }
 
@@ -168,7 +169,7 @@ public sealed class AutomationEngine : IAsyncDisposable
             Volatile.Write(ref _paused, paused);
             if (paused) EndAll();
             else { _adopting = true; _profilesDirty = true; }
-            _log.Info("Motore", paused ? "Automazioni sospese" : "Automazioni riprese");
+            _log.Info(L.T("Motore"), paused ? L.T("Automazioni sospese") : L.T("Automazioni riprese"));
         });
         if (paused) await DrainAsync(); else await Post(RefreshCore);
         StatusChanged?.Invoke();
@@ -181,7 +182,7 @@ public sealed class AutomationEngine : IAsyncDisposable
         {
             if (_profiles.Find(p => p.Id == id) is not { Enabled: true, NeedsReview: false } p) return;
             if (on ? !_monitored.Add(id) : !_monitored.Remove(id)) return;
-            _log.Info(p.Name, on ? "Monitoraggio avviato per questa sessione" : "Monitoraggio interrotto per questa sessione");
+            _log.Info(p.Name, on ? L.T("Monitoraggio avviato per questa sessione") : L.T("Monitoraggio interrotto per questa sessione"));
             if (on) _profilesDirty = true;
             else if (_sessions.TryGetValue(id, out var s)) End(s, runExit: false);
         });
@@ -204,7 +205,7 @@ public sealed class AutomationEngine : IAsyncDisposable
         });
         await Task.WhenAny(DrainAsync(), Task.Delay(8000));
         int n = await _arbiter.RestoreAllAsync();
-        _log.Success("Ripristino", n == 0 ? "Nessuna impostazione da ripristinare" : $"Ripristino manuale completato ({n} impostazioni)");
+        _log.Success(L.T("Ripristino"), n == 0 ? L.T("Nessuna impostazione da ripristinare") : L.F($"Ripristino manuale completato ({n} impostazioni)"));
         await Post(() => { });
         StatusChanged?.Invoke();
         return n;
@@ -225,7 +226,7 @@ public sealed class AutomationEngine : IAsyncDisposable
             foreach (var s in _sessions.Values.ToList())
             {
                 var p = copy.Find(x => x.Id == s.Profile.Id);
-                if (p is null || !p.Enabled || p.NeedsReview || p.Matchers.Count == 0) { End(s, runExit: false); _log.Info(s.Profile.Name, "Profilo disattivato: impostazioni rilasciate"); }
+                if (p is null || !p.Enabled || p.NeedsReview || p.Matchers.Count == 0) { End(s, runExit: false); _log.Info(s.Profile.Name, L.T("Profilo disattivato: impostazioni rilasciate")); }
                 else s.Stale = !SameContent(p, s.Profile);
             }
             await _arbiter.UpdateRankingAsync(copy.Select((p, i) => (p, i)).ToDictionary(x => x.p.Id, x => (x.p.Priority, x.i)));
@@ -261,9 +262,17 @@ public sealed class AutomationEngine : IAsyncDisposable
         });
     }
 
+    /// <summary>Riscrive gli stati mostrati, ad esempio dopo un cambio di lingua. Non tocca i profili applicati.</summary>
+    public async Task RefreshStatusAsync()
+    {
+        await _arbiter.RefreshViewAsync();
+        await Post(() => { });
+        StatusChanged?.Invoke();
+    }
+
     public async Task OnResumeAsync()
     {
-        _log.Info("Motore", "Ripresa dalla sospensione: verifico le impostazioni");
+        _log.Info(L.T("Motore"), L.T("Ripresa dalla sospensione: verifico le impostazioni"));
         await Post(RefreshCore);
         await DrainAsync();
         await _arbiter.ReassertAsync(all: true);
@@ -299,10 +308,9 @@ public sealed class AutomationEngine : IAsyncDisposable
 
         foreach (var p in eligible)
         {
-            string? reason = null;
             var matched = new List<ProcessTracker.Node>();
             foreach (var n in _tracker.Alive)
-                if (ProcessTracker.Match(p, n) is { } why) { matched.Add(n); reason ??= why; }
+                if (ProcessTracker.Match(p, n) is not null) matched.Add(n);
 
             _sessions.TryGetValue(p.Id, out var s);
             if (matched.Count == 0)
@@ -315,7 +323,8 @@ public sealed class AutomationEngine : IAsyncDisposable
             s.Grace?.Cancel();
             s.Grace = null;
             s.Triggers = [.. matched.Select(n => n.Info)];
-            s.Reason = matched.Count > 1 ? $"{reason}, più altre {matched.Count - 1} istanze" : reason!;
+            var (first, others) = (matched[0], matched.Count - 1);
+            s.Reason = () => ProcessTracker.Match(p, first) is var why && others > 1 ? L.F($"{why}, più altre {others} istanze") : others == 1 ? L.F($"{why}, più un'altra istanza") : why ?? "";
             if (!isNew) continue;
             if (matched.Select(n => ProcessTracker.AppPath(p, n)).FirstOrDefault(x => x is not null) is { } exe) AppFound?.Invoke(p.Id, exe);
             Begin(s, alreadyRunning: adopting || !matched.Exists(fresh.Contains));
@@ -327,11 +336,11 @@ public sealed class AutomationEngine : IAsyncDisposable
     private void Begin(Session s, bool alreadyRunning)
     {
         var p = s.Profile;
-        _log.Info(p.Name, (alreadyRunning ? "App già aperta: " : "Avvio rilevato: ") + s.Reason);
+        _log.Info(p.Name, (alreadyRunning ? L.T("App già aperta: ") : L.T("Avvio rilevato: ")) + s.Reason());
         if (alreadyRunning && p.AlreadyRunning == AlreadyRunningBehavior.Ignore)
         {
             s.Held = true;
-            _log.Info(p.Name, "Ignorata fino al prossimo avvio, come da impostazioni del profilo");
+            _log.Info(p.Name, L.T("Ignorata fino al prossimo avvio, come da impostazioni del profilo"));
             return;
         }
         // Dopo un arresto imprevisto o una pausa i programmi sono già stati avviati: si riprendono solo le impostazioni.
@@ -345,8 +354,8 @@ public sealed class AutomationEngine : IAsyncDisposable
             try
             {
                 var r = await RunAsync(s.Profile, ProfileEvent.Start, p.OnStart, () => s.Triggers, filter, skipDelays: alreadyRunning, isTest: false, s.Cts.Token);
-                if (!r.Success && !s.Cts.IsCancellationRequested) s.Error = r.Actions.LastOrDefault(a => a.Status == ActionStatus.Failed)?.Message ?? "Sequenza non completata";
-                else if (r.Success && p.OnStart.Count > 0) Notify?.Invoke(LogLevel.Success, p.Name, "Profilo applicato");
+                if (!r.Success && !s.Cts.IsCancellationRequested) s.Error = r.Actions.LastOrDefault(a => a.Status == ActionStatus.Failed)?.Message ?? L.T("Sequenza non completata");
+                else if (r.Success && p.OnStart.Count > 0) Notify?.Invoke(LogLevel.Success, p.Name, L.T("Profilo applicato"));
             }
             finally { s.Applying = false; }
         });
@@ -355,7 +364,7 @@ public sealed class AutomationEngine : IAsyncDisposable
     private void BeginGrace(Session s)
     {
         s.Triggers = [];
-        s.Reason = "Nessuna istanza aperta, attendo conferma della chiusura";
+        s.Reason = () => L.T("Nessuna istanza aperta, attendo conferma della chiusura");
         var cts = s.Grace = new CancellationTokenSource();
         _ = Task.Run(async () =>
         {
@@ -363,7 +372,7 @@ public sealed class AutomationEngine : IAsyncDisposable
             await Post(() =>
             {
                 if (cts.IsCancellationRequested || s.Triggers.Count > 0 || !_sessions.TryGetValue(s.Profile.Id, out var cur) || cur != s) return;
-                _log.Info(s.Profile.Name, "Ultima istanza chiusa");
+                _log.Info(s.Profile.Name, L.T("Ultima istanza chiusa"));
                 End(s, runExit: true);
             });
         });
@@ -420,7 +429,7 @@ public sealed class AutomationEngine : IAsyncDisposable
                 Enqueue(p.Id, async () =>
                 {
                     if (cts.IsCancellationRequested) return;
-                    _log.Info(p.Name, "Entrata in primo piano");
+                    _log.Info(p.Name, L.T("Entrata in primo piano"));
                     await RunAsync(p, ProfileEvent.Focus, p.OnFocus, () => s.Triggers, RunFilter.All, false, false, cts.Token);
                 });
             }
@@ -430,7 +439,7 @@ public sealed class AutomationEngine : IAsyncDisposable
                 var exit = _exitCts.Token; // la chiusura dell'app non deve interrompere questa sequenza
                 Enqueue(p.Id, async () =>
                 {
-                    _log.Info(p.Name, "Uscita dal primo piano");
+                    _log.Info(p.Name, L.T("Uscita dal primo piano"));
                     await _arbiter.ReleaseAsync(c => c.ProfileId == p.Id && c.Event == ProfileEvent.Focus && !c.IsTest);
                     await RunAsync(p, ProfileEvent.Blur, p.OnBlur, () => s.Triggers, RunFilter.All, false, false, exit);
                 });
@@ -446,7 +455,7 @@ public sealed class AutomationEngine : IAsyncDisposable
         {
             await previous;
             try { await work(); }
-            catch (Exception ex) { _log.Error("Motore", ex.Message); }
+            catch (Exception ex) { _log.Error(L.T("Motore"), Errors.Text(ex)); }
             await Post(() => { });
             StatusChanged?.Invoke();
         });
@@ -475,7 +484,7 @@ public sealed class AutomationEngine : IAsyncDisposable
                 // Prima di leggere dispositivi o attendere ritardi: un'azione esclusa non deve avere alcun effetto.
                 run.Remove(a);
                 results.Add(new(a, ActionStatus.Skipped, why));
-                _log.Warn(p.Name, $"{_registry.Title(a)} ({ActionRegistry.EventName(ev)}): saltata. {why}");
+                _log.Warn(p.Name, L.F($"{_registry.Title(a)} ({ActionRegistry.EventName(ev)}): saltata. {why}"));
             }
         if (run.Count == 0) return new SequenceResult(id, true, results);
 
@@ -497,11 +506,11 @@ public sealed class AutomationEngine : IAsyncDisposable
             {
                 if (a.DelayMs > 0 && !skipDelays) await Task.Delay(a.DelayMs, ct);
                 ct.ThrowIfCancellationRequested();
-                if (Blocked(p, a) is { } late) { results.Add(new(a, ActionStatus.Skipped, late)); _log.Warn(p.Name, $"{title}: saltata. {late}"); continue; }
+                if (Blocked(p, a) is { } late) { results.Add(new(a, ActionStatus.Skipped, late)); _log.Warn(p.Name, L.F($"{title}: saltata. {late}")); continue; }
                 if (a.Conditions.Find(c => _conditions.Evaluate(c) == c.Negate) is { } unmet)
                 {
-                    results.Add(new(a, ActionStatus.Skipped, "Condizione non soddisfatta: " + Describe(unmet)));
-                    _log.Info(p.Name, $"{title}: saltata, {Describe(unmet)}");
+                    results.Add(new(a, ActionStatus.Skipped, L.T("Condizione non soddisfatta: ") + Describe(unmet)));
+                    _log.Info(p.Name, L.F($"{title}: saltata, {Describe(unmet)}"));
                     continue;
                 }
                 if (_registry.Validate(a) is { Count: > 0 } errors) throw new ActionException(errors[0]);
@@ -510,27 +519,27 @@ public sealed class AutomationEngine : IAsyncDisposable
                 {
                     ICommandHandler c => (ActionStatus.Applied, await c.ExecuteAsync(a.Params, Context(p, a, triggers(), false), ct)),
                     ISettingHandler h => await ApplySettingAsync(p, ev, a, h, id, captured, undo, triggers(), isTest, ct),
-                    _ => throw new ActionException("Tipo di azione non eseguibile"),
+                    _ => throw new ActionException(L.T("Tipo di azione non eseguibile")),
                 };
                 results.Add(new(a, status, message));
                 _log.Write(status == ActionStatus.Applied ? LogLevel.Success : LogLevel.Info, p.Name, $"{title}: {message}");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                _log.Info(p.Name, $"{title}: sequenza interrotta");
+                _log.Info(p.Name, L.F($"{title}: sequenza interrotta"));
                 return new SequenceResult(id, false, results);
             }
             catch (Exception ex)
             {
-                var message = $"{title} (azione {actions.IndexOf(a) + 1}, {ActionRegistry.EventName(ev)}): {ex.Message}";
+                var message = L.F($"{title} (azione {actions.IndexOf(a) + 1}, {ActionRegistry.EventName(ev)}): {Errors.Text(ex)}");
                 results.Add(new(a, ActionStatus.Failed, message));
-                if (a.ContinueOnError) { _log.Warn(p.Name, message + " — proseguo"); Notify?.Invoke(LogLevel.Error, p.Name, message); continue; }
+                if (a.ContinueOnError) { _log.Warn(p.Name, message + L.T(" — proseguo")); Notify?.Invoke(LogLevel.Error, p.Name, message); continue; }
 
                 _log.Error(p.Name, message);
                 await _arbiter.ReleaseAsync(c => c.SequenceId == id, forceOriginal: true);
                 while (undo.TryPop(out var step)) await step();
                 bool commands = results.Exists(r => r.Status == ActionStatus.Applied && _registry.Find(r.Action.Type) is ICommandHandler);
-                _log.Warn(p.Name, "Modifiche della sequenza annullate" + (commands ? " (i programmi già avviati o chiusi restano come sono)" : ""));
+                _log.Warn(p.Name, L.T("Modifiche della sequenza annullate") + (commands ? L.T(" (i programmi già avviati o chiusi restano come sono)") : ""));
                 Notify?.Invoke(LogLevel.Error, p.Name, message);
                 return new SequenceResult(id, false, results);
             }
@@ -549,7 +558,7 @@ public sealed class AutomationEngine : IAsyncDisposable
     {
         var ctx = Context(p, a, triggers, probe: false);
         var targets = await h.ResolveAsync(a.Params, ctx, ct);
-        if (targets.Count == 0) throw new ActionException("Nessun valore da applicare");
+        if (targets.Count == 0) throw new ActionException(L.T("Nessun valore da applicare"));
         var messages = new List<string>();
 
         if (IsPersistent(ev) && !isTest)
@@ -575,7 +584,7 @@ public sealed class AutomationEngine : IAsyncDisposable
             var outcome = await _arbiter.ClaimAsync(t, new Claim
             {
                 ProfileId = p.Id,
-                ProfileName = isTest ? p.Name + " (prova)" : p.Name,
+                ProfileName = isTest ? p.Name + L.T(" (prova)") : p.Name,
                 SequenceId = sequence,
                 Event = ev,
                 IsTest = isTest,
@@ -587,7 +596,7 @@ public sealed class AutomationEngine : IAsyncDisposable
             }, captured.GetValueOrDefault(t.Key), ct);
             var name = _registry.Adapter(t.Key.Kind).DescribeResource(t.Key.Id);
             winning |= outcome.Winning;
-            messages.Add(outcome.Winning ? $"{name} → {outcome.Value}" : $"{name}: in attesa, vince «{outcome.WinnerName}» con {outcome.Value}");
+            messages.Add(outcome.Winning ? $"{name} → {outcome.Value}" : L.F($"{name}: in attesa, vince «{outcome.WinnerName}» con {outcome.Value}"));
         }
         return (winning ? ActionStatus.Applied : ActionStatus.Shadowed, string.Join(", ", messages));
     }
@@ -597,9 +606,9 @@ public sealed class AutomationEngine : IAsyncDisposable
         var what = c.Label.Length > 0 ? c.Label : c.Target;
         return c.Type switch
         {
-            ConditionType.MonitorConnected => $"monitor {what} {(c.Negate ? "collegato" : "non collegato")}",
-            ConditionType.AudioDeviceAvailable => $"dispositivo audio {what} {(c.Negate ? "disponibile" : "non disponibile")}",
-            _ => $"processo {what} {(c.Negate ? "in esecuzione" : "non in esecuzione")}",
+            ConditionType.MonitorConnected => L.F($"monitor {what} {(c.Negate ? L.T("collegato") : L.T("non collegato"))}"),
+            ConditionType.AudioDeviceAvailable => L.F($"dispositivo audio {what} {(c.Negate ? L.T("disponibile") : L.T("non disponibile"))}"),
+            _ => L.F($"processo {what} {(c.Negate ? L.T("in esecuzione") : L.T("non in esecuzione"))}"),
         };
     }
 
@@ -609,14 +618,14 @@ public sealed class AutomationEngine : IAsyncDisposable
     public Task<SequenceResult> TestAsync(Profile profile, ProfileEvent ev, bool includeCommands, CancellationToken ct)
     {
         var copy = Json.Clone(profile);
-        _log.Info(copy.Name, $"Prova manuale: {ActionRegistry.EventName(ev)}");
+        _log.Info(copy.Name, L.F($"Prova manuale: {ActionRegistry.EventName(ev)}"));
         return Task.Run(() => RunAsync(copy, ev, copy.ActionsFor(ev), () => TriggersFor(copy), includeCommands && !copy.NeedsReview ? RunFilter.All : RunFilter.SettingsOnly, false, isTest: true, ct), CancellationToken.None);
     }
 
     public async Task EndTestAsync(Guid sequenceId)
     {
         await _arbiter.ReleaseAsync(c => c.IsTest && c.SequenceId == sequenceId, forceOriginal: true);
-        _log.Info("Prova", "Prova conclusa, valori precedenti ripristinati");
+        _log.Info(L.T("Prova"), L.T("Prova conclusa, valori precedenti ripristinati"));
     }
 
     private List<ProcessInfo> TriggersFor(Profile p)
@@ -636,24 +645,24 @@ public sealed class AutomationEngine : IAsyncDisposable
         {
             var h = _registry.Find(a.Type);
             var title = _registry.Title(a);
-            if (h is null) { lines.Add(new(a, title, "", "", "", "Tipo di azione sconosciuto", true)); continue; }
+            if (h is null) { lines.Add(new(a, title, "", "", "", L.T("Tipo di azione sconosciuto"), true)); continue; }
             var d = h.Describe(a.Params);
-            if (!a.Enabled) { lines.Add(new(a, title, d.Device, "", d.Value, "Azione disattivata", false)); continue; }
+            if (!a.Enabled) { lines.Add(new(a, title, d.Device, "", d.Value, L.T("Azione disattivata"), false)); continue; }
             if (Blocked(p, a) is { } why) { lines.Add(new(a, title, d.Device, "", d.Value, why, false)); continue; }
             if (_registry.Validate(a) is { Count: > 0 } errors) { lines.Add(new(a, title, d.Device, "", d.Value, errors[0], true)); continue; }
-            if (a.Conditions.Find(c => _conditions.Evaluate(c) == c.Negate) is { } unmet) { lines.Add(new(a, title, d.Device, "", d.Value, "Verrebbe saltata: " + Describe(unmet), false)); continue; }
-            if (h is not ISettingHandler s) { lines.Add(new(a, title, d.Device, "", d.Value, a.DelayMs > 0 ? $"Dopo {a.DelayMs / 1000.0:0.#} s" : "", false)); continue; }
+            if (a.Conditions.Find(c => _conditions.Evaluate(c) == c.Negate) is { } unmet) { lines.Add(new(a, title, d.Device, "", d.Value, L.T("Verrebbe saltata: ") + Describe(unmet), false)); continue; }
+            if (h is not ISettingHandler s) { lines.Add(new(a, title, d.Device, "", d.Value, a.DelayMs > 0 ? L.F($"Dopo {a.DelayMs / 1000.0:0.#} s") : "", false)); continue; }
             try
             {
                 foreach (var t in await s.ResolveAsync(a.Params, Context(p, a, triggers, probe: true), CancellationToken.None))
                 {
                     var adapter = _registry.Adapter(t.Key.Kind);
                     var now = await adapter.ReadAsync(t.Key.Id, CancellationToken.None);
-                    var note = await _arbiter.OwnerAsync(t.Key) is { } o && o.Name != p.Name ? $"In uso da «{o.Name}» (priorità {o.Priority})" : adapter.AreEqual(now, t.Value) ? "Già impostato" : "";
+                    var note = await _arbiter.OwnerAsync(t.Key) is { } o && o.Name != p.Name ? L.F($"In uso da «{o.Name}» (priorità {o.Priority})") : adapter.AreEqual(now, t.Value) ? L.T("Già impostato") : "";
                     lines.Add(new(a, title, adapter.DescribeResource(t.Key.Id), adapter.Format(now), adapter.Format(t.Value), note, false));
                 }
             }
-            catch (Exception ex) { lines.Add(new(a, title, d.Device, "", d.Value, ex.Message, ex is not ResourceUnavailableException)); }
+            catch (Exception ex) { lines.Add(new(a, title, d.Device, "", d.Value, Errors.Text(ex), ex is not ResourceUnavailableException)); }
         }
         return lines;
     });
@@ -668,15 +677,15 @@ public sealed class AutomationEngine : IAsyncDisposable
             _sessions.TryGetValue(p.Id, out var s);
             var (state, reason) = (p, s) switch
             {
-                ({ NeedsReview: true }, _) => (ProfileState.NeedsReview, "Importato: esamina le azioni prima di attivarlo"),
-                ({ Enabled: false }, _) => (ProfileState.Disabled, "Profilo disattivato"),
-                _ when _paused => (ProfileState.Paused, "Automazioni sospese"),
-                _ when !_monitored.Contains(p.Id) => (ProfileState.Idle, "Non reagisce finché non premi «Monitora ora»"),
-                (_, null) => (ProfileState.Waiting, p.Matchers.Count == 0 ? "Nessuna applicazione associata" : "L'app non è aperta"),
-                (_, { Held: true }) => (ProfileState.Held, $"Fermo fino al prossimo avvio. {s.Reason}"),
-                (_, { Applying: true }) => (ProfileState.Applying, s.Reason),
+                ({ NeedsReview: true }, _) => (ProfileState.NeedsReview, L.T("Importato: esamina le azioni prima di attivarlo")),
+                ({ Enabled: false }, _) => (ProfileState.Disabled, L.T("Profilo disattivato")),
+                _ when _paused => (ProfileState.Paused, L.T("Automazioni sospese")),
+                _ when !_monitored.Contains(p.Id) => (ProfileState.Idle, L.T("Non reagisce finché non premi «Monitora ora»")),
+                (_, null) => (ProfileState.Waiting, p.Matchers.Count == 0 ? L.T("Nessuna applicazione associata") : L.T("L'app non è aperta")),
+                (_, { Held: true }) => (ProfileState.Held, L.F($"Fermo fino al prossimo avvio. {s.Reason()}")),
+                (_, { Applying: true }) => (ProfileState.Applying, s.Reason()),
                 (_, { Error: not null }) => (ProfileState.Failed, s.Error),
-                _ => (ProfileState.Active, s!.Reason + (s.Stale ? ". Le modifiche valgono dal prossimo avvio" : "")),
+                _ => (ProfileState.Active, s!.Reason() + (s.Stale ? L.T(". Le modifiche valgono dal prossimo avvio") : "")),
             };
             view.Add(new ProfileStatus(p.Id, p.Name, state, reason, s?.Since, s?.Focused ?? false));
         }

@@ -19,6 +19,8 @@ public static class Json
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
         MaxDepth = 32,
+        // Con una chiave ripetuta non sarebbe chiaro quale valore vale.
+        AllowDuplicateProperties = false,
     };
 
     public static T Clone<T>(T value) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, Compact), Compact)!;
@@ -49,7 +51,7 @@ public static class AtomicFile
         }
     }
 
-    /// <summary>Legge il file; se è danneggiato lo mette da parte e prova la copia .bak.</summary>
+    /// <summary>Legge il file; se è danneggiato ne conserva una copia .corrotto, prova quella .bak e, se è buona, la rimette al suo posto.</summary>
     public static T? Read<T>(string path, Action<string>? warn = null, bool backup = true) where T : class
     {
         foreach (var candidate in backup ? new[] { path, path + ".bak" } : [path])
@@ -57,17 +59,30 @@ public static class AtomicFile
             if (!File.Exists(candidate)) continue;
             try
             {
-                if (JsonSerializer.Deserialize<T>(File.ReadAllText(candidate), Json.Options) is not { } value) continue;
-                if (candidate != path) warn?.Invoke($"Recuperata la copia di riserva di {Path.GetFileName(path)}");
+                if (JsonSerializer.Deserialize<T>(ReadText(candidate), Json.Options) is not { } value) continue;
+                if (candidate != path)
+                {
+                    try { File.Copy(candidate, path, overwrite: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                    warn?.Invoke(L.F($"Recuperata la copia di riserva di {Path.GetFileName(path)}"));
+                }
                 return value;
             }
-            catch (JsonException)
+            catch (Exception bad) when (bad is JsonException or ArgumentException) // la seconda per un parametro ripetuto
             {
-                warn?.Invoke($"{Path.GetFileName(candidate)} è danneggiato e viene ignorato");
-                try { File.Copy(candidate, path + ".corrotto", overwrite: true); } catch (IOException) { }
+                warn?.Invoke(L.F($"{Path.GetFileName(candidate)} è danneggiato e viene ignorato"));
+                try { File.Copy(candidate, $"{candidate}.{DateTime.Now:yyyyMMdd-HHmmss}.corrotto", overwrite: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
         }
         return null;
+    }
+
+    private static string ReadText(string path)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try { return File.ReadAllText(path); }
+            catch (IOException) when (attempt < 5) { Thread.Sleep(50 * (attempt + 1)); }
+        }
     }
 }
 
@@ -82,7 +97,8 @@ public sealed class DataStore(string folder)
     private sealed class ProfilesFile
     {
         public int Version { get; set; } = 1;
-        public List<Profile> Profiles { get; set; } = [];
+        /// <summary>Obbligatorio: senza, un file scritto a metà passerebbe per un elenco vuoto.</summary>
+        [JsonRequired] public List<Profile> Profiles { get; set; } = [];
     }
 
     public List<Profile>? LoadProfiles(Action<string>? warn = null)
@@ -91,6 +107,9 @@ public sealed class DataStore(string folder)
         if (list is null) return null;
         list.RemoveAll(p => p is null);
         list.ForEach(ProfileExchange.Normalize);
+        // Può succedere copiando a mano un profilo nel file: due identificativi uguali confonderebbero il motore.
+        var seen = new HashSet<Guid>();
+        foreach (var p in list) if (!seen.Add(p.Id)) seen.Add(p.Id = Guid.NewGuid());
         return list;
     }
 
@@ -102,6 +121,22 @@ public sealed class DataStore(string folder)
         var s = AtomicFile.Read<AppSettings>(SettingsPath, warn) ?? new();
         s.PollIntervalMs = Math.Clamp(s.PollIntervalMs, 1000, 10_000);
         return s;
+    }
+
+    /// <summary>
+    /// Lingua da usare, leggendo soltanto: serve anche ai messaggi che precedono l'apertura dell'archivio.
+    /// Chi usava già l'app resta in italiano; al primissimo avvio, o se il file è illeggibile, vale la lingua di Windows.
+    /// </summary>
+    public string ReadLanguage()
+    {
+        bool broken = false;
+        foreach (var path in new[] { SettingsPath, SettingsPath + ".bak" })
+        {
+            if (!File.Exists(path)) continue;
+            try { return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json.Options)?.Language ?? L.Italian; }
+            catch (Exception ex) when (ex is JsonException or ArgumentException or IOException or UnauthorizedAccessException) { broken = true; }
+        }
+        return !broken && (File.Exists(ProfilesPath) || File.Exists(ProfilesPath + ".bak")) ? L.Italian : L.System;
     }
 
     public void SaveSettings(AppSettings s) => AtomicFile.Write(SettingsPath, JsonSerializer.Serialize(s, Json.Options));

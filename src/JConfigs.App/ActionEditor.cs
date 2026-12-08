@@ -43,7 +43,7 @@ public sealed class ParamForm : StackPanel
                 AddHelp(s);
                 return;
             case ParamKind.OptionalToggle:
-                control = Combo([new("", "Non cambiare"), new("true", "Sì"), new("false", "No")], v.OptBool(s.Key) switch { true => "true", false => "false", _ => "" },
+                control = Combo([new("", L.T("Non cambiare")), new("true", L.T("Sì")), new("false", "No")], v.OptBool(s.Key) switch { true => "true", false => "false", _ => "" },
                     (o, x) => o[s.Key] = x == "" ? null : x == "true");
                 break;
             case ParamKind.Choice:
@@ -51,7 +51,7 @@ public sealed class ParamForm : StackPanel
                 break;
             case ParamKind.Monitor:
                 var monitors = Displays.All(true);
-                var mc = Combo(Known([new("primary", "Monitor principale"), .. monitors.Select(m => new Option(m.Id, m.Name + (m.Primary ? " (ora principale)" : "")))], text, v.Str("monitorLabel")), text,
+                var mc = Combo(Known([new("primary", L.T("Monitor principale")), .. monitors.Select(m => new Option(m.Id, m.Name + (m.Primary ? L.T(" (ora principale)") : "")))], text, v.Str("monitorLabel")), text,
                     (o, x) => { o[s.Key] = x; o["monitorLabel"] = monitors.FirstOrDefault(m => m.Id == x)?.Name ?? v.Str("monitorLabel"); });
                 _monitor = () => (mc.SelectedItem as Option)?.Value ?? "primary";
                 mc.SelectionChanged += (_, _) => MonitorChanged?.Invoke();
@@ -60,8 +60,8 @@ public sealed class ParamForm : StackPanel
             case ParamKind.RenderDevice or ParamKind.CaptureDevice:
                 bool capture = s.Kind == ParamKind.CaptureDevice;
                 var devices = CoreAudio.Devices(capture, true);
-                var options = devices.Select(d => new Option(d.Id, d.Name + (d.Default ? " (ora predefinito)" : ""))).ToList();
-                if (s.Default is not null) options.Insert(0, new(CoreAudio.DefaultId, "Dispositivo predefinito"));
+                var options = devices.Select(d => new Option(d.Id, d.Name + (d.Default ? L.T(" (ora predefinito)") : ""))).ToList();
+                if (s.Default is not null) options.Insert(0, new(CoreAudio.DefaultId, L.T("Dispositivo predefinito")));
                 control = Combo(Known(options, text, v.Str("deviceLabel")), text, (o, x) => { o[s.Key] = x; o["deviceLabel"] = devices.FirstOrDefault(d => d.Id == x)?.Name ?? v.Str("deviceLabel"); });
                 break;
             case ParamKind.DisplayMode:
@@ -88,7 +88,7 @@ public sealed class ParamForm : StackPanel
     /// <summary>Un dispositivo scollegato resta selezionabile, per non perdere la configurazione.</summary>
     private static List<Option> Known(List<Option> options, string value, string label)
     {
-        if (value.Length > 0 && !options.Exists(o => o.Value == value)) options.Add(new(value, (label.Length > 0 ? label : "Dispositivo") + " (non collegato)"));
+        if (value.Length > 0 && !options.Exists(o => o.Value == value)) options.Add(new(value, (label.Length > 0 ? label : L.T("Dispositivo")) + L.T(" (non collegato)")));
         return options;
     }
 
@@ -131,8 +131,8 @@ public sealed class ParamForm : StackPanel
             DockPanel.SetDock(b, Dock.Right);
             panel.Children.Add(b);
         }
-        if (s.Kind == ParamKind.Process) Side("Processi aperti", () => { if (ProcessPicker.Pick(_owner) is { } p) box.Text = p.Path ?? p.Name; });
-        Side("Sfoglia", () =>
+        if (s.Kind == ParamKind.Process) Side(L.T("Processi aperti"), () => { if (ProcessPicker.Pick(_owner) is { } p) box.Text = p.Path ?? p.Name; });
+        Side(L.T("Sfoglia"), () =>
         {
             if (s.Kind == ParamKind.Folder)
             {
@@ -140,7 +140,7 @@ public sealed class ParamForm : StackPanel
                 if (f.ShowDialog(_owner) == true) box.Text = f.FolderName;
                 return;
             }
-            var d = new OpenFileDialog { Filter = s.Kind == ParamKind.Process ? "Applicazioni|*.exe" : "Programmi e script|*.exe;*.bat;*.cmd;*.ps1|Tutti i file|*.*" };
+            var d = new OpenFileDialog { Filter = s.Kind == ParamKind.Process ? L.T("Applicazioni|*.exe") : L.T("Programmi e script|*.exe;*.bat;*.cmd;*.ps1|Tutti i file|*.*") };
             if (d.ShowDialog(_owner) == true) box.Text = d.FileName;
         });
         AutomationProperties.SetName(box, s.Label);
@@ -152,13 +152,13 @@ public sealed class ParamForm : StackPanel
     {
         var start = v.OptInt(s.Key);
         var panel = new DockPanel();
-        var on = new CheckBox { IsChecked = start is not null, ToolTip = "Cambia il volume", Margin = new Thickness(0, 0, 16, 0) };
+        var on = new CheckBox { IsChecked = start is not null, ToolTip = L.T("Cambia il volume"), Margin = new Thickness(0, 0, 16, 0) };
         var value = new TextBlock { Style = Ui.Style("Code"), Width = 46, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         var slider = new Slider { Minimum = 0, Maximum = 100, Value = start ?? 50, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, LargeChange = 10 };
         void Update() { slider.IsEnabled = on.IsChecked == true; value.Text = slider.IsEnabled ? $"{slider.Value:0}%" : "—"; }
         slider.ValueChanged += (_, _) => Update();
         Ui.OnToggle(on, Update);
-        AutomationProperties.SetName(on, "Cambia " + s.Label.ToLowerInvariant());
+        AutomationProperties.SetName(on, L.T("Cambia ") + s.Label.ToLowerInvariant());
         AutomationProperties.SetName(slider, s.Label);
         DockPanel.SetDock(value, Dock.Right);
         panel.Children.Add(on);
@@ -179,9 +179,9 @@ public sealed class ParamForm : StackPanel
         grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         var size = NoWheel(new ComboBox());
         var hz = NoWheel(new ComboBox { Margin = new Thickness(8, 0, 0, 0) });
-        var refresh = new Button { Content = "Aggiorna", Margin = new Thickness(8, 0, 0, 0), ToolTip = "Rilegge le modalità, ad esempio dopo aver creato una risoluzione personalizzata nel pannello GPU" };
-        AutomationProperties.SetName(size, "Risoluzione");
-        AutomationProperties.SetName(hz, "Frequenza");
+        var refresh = new Button { Content = L.T("Aggiorna"), Margin = new Thickness(8, 0, 0, 0), ToolTip = L.T("Rilegge le modalità, ad esempio dopo aver creato una risoluzione personalizzata nel pannello GPU") };
+        AutomationProperties.SetName(size, L.T("Risoluzione"));
+        AutomationProperties.SetName(hz, L.T("Frequenza"));
         Grid.SetColumn(hz, 1);
         Grid.SetColumn(refresh, 2);
         grid.Children.Add(size);
@@ -194,9 +194,9 @@ public sealed class ParamForm : StackPanel
             var m = Displays.TryFind(_monitor(), fresh: true);
             modes = m is null ? [] : Displays.Modes(m);
             var current = (size.SelectedItem as Option)?.Value ?? (wanted is null ? "" : $"{wanted.Width}x{wanted.Height}");
-            var list = new List<Option> { new("", "Non cambiare") };
+            var list = new List<Option> { new("", L.T("Non cambiare")) };
             list.AddRange(modes.Select(x => (x.Width, x.Height)).Distinct().Select(x => new Option($"{x.Width}x{x.Height}", $"{x.Width} × {x.Height}")));
-            if (!list.Exists(o => o.Value == current)) list.Add(new(current, current.Replace("x", " × ") + " (non disponibile)"));
+            if (!list.Exists(o => o.Value == current)) list.Add(new(current, current.Replace("x", " × ") + L.T(" (non disponibile)")));
             size.ItemsSource = list;
             size.SelectedItem = list.Find(o => o.Value == current);
         }
@@ -205,7 +205,7 @@ public sealed class ParamForm : StackPanel
         {
             var sel = (size.SelectedItem as Option)?.Value ?? "";
             var current = (hz.SelectedItem as Option)?.Value ?? (wanted?.Hz ?? 0).ToString();
-            var list = new List<Option> { new("0", "Hz massimi") };
+            var list = new List<Option> { new("0", L.T("Hz massimi")) };
             list.AddRange(modes.Where(x => $"{x.Width}x{x.Height}" == sel).Select(x => new Option(x.Hz.ToString(), x.Hz + " Hz")));
             hz.ItemsSource = list;
             hz.SelectedItem = list.Find(o => o.Value == current) ?? list[0];
@@ -249,10 +249,10 @@ public sealed class ActionForm : StackPanel
         (_owner, _action, _event) = (owner, action, ev);
         var h = host.Registry.Find(action.Type)!;
         Margin = new Thickness(36, 4, 12, 16);
-        if (blocked is not null) Children.Add(Notice(blocked + ". L'azione resta salvata ma non viene eseguita. Spegni la modalità nel profilo per usarla."));
+        if (blocked is not null) Children.Add(Notice(blocked + L.T(". L'azione resta salvata ma non viene eseguita. Spegni la modalità nel profilo per usarla.")));
         if (h.Help.Length > 0) Children.Add(Ui.Text(h.Help, top: 4));
         if (blocked is null && h.Experimental && !(h.Type == "display.scale" ? host.Settings.ExperimentalDisplayScale : host.Settings.ExperimentalDefaultDevice))
-            Children.Add(Notice("Questa funzione è spenta. Abilitala in Impostazioni → Funzioni sperimentali, altrimenti l'azione darà errore."));
+            Children.Add(Notice(L.T("Questa funzione è spenta. Abilitala in Impostazioni → Funzioni sperimentali, altrimenti l'azione darà errore.")));
         var body = new StackPanel { IsEnabled = blocked is null };
         Children.Add(Ui.Cap(body, 620));
         body.Children.Add(_form = new ParamForm(owner, h.Specs, action.Params));
@@ -260,9 +260,9 @@ public sealed class ActionForm : StackPanel
         if (h is ISettingHandler && ev is ProfileEvent.Start or ProfileEvent.Focus)
         {
             var restore = new StackPanel { Margin = new Thickness(0, 20, 0, 0) };
-            restore.Children.Add(Ui.Text(ev == ProfileEvent.Focus ? "Uscendo dal primo piano torna" : "Alla chiusura torna", "Label"));
-            _previous = new RadioButton { Content = "Al valore precedente", IsChecked = action.Restore != RestoreMode.Explicit };
-            _explicit = new RadioButton { Content = "A un valore scelto da me", IsChecked = action.Restore == RestoreMode.Explicit };
+            restore.Children.Add(Ui.Text(ev == ProfileEvent.Focus ? L.T("Uscendo dal primo piano torna") : L.T("Alla chiusura torna"), "Label"));
+            _previous = new RadioButton { Content = L.T("Al valore precedente"), IsChecked = action.Restore != RestoreMode.Explicit };
+            _explicit = new RadioButton { Content = L.T("A un valore scelto da me"), IsChecked = action.Restore == RestoreMode.Explicit };
             _restoreForm = new ParamForm(owner, h.Specs.Where(s => !s.IsTarget), action.RestoreParams ?? action.Params, () => _form.Monitor) { Margin = new Thickness(24, -8, 0, 4) };
             restore.Children.Add(_previous);
             restore.Children.Add(_explicit);
@@ -271,20 +271,20 @@ public sealed class ActionForm : StackPanel
         }
 
         // ---- Opzioni avanzate ----
-        _delay = Number((action.DelayMs / 1000.0).ToString("0.##"), "Ritardo in secondi");
-        _priority = Number(action.Priority?.ToString() ?? "", "Priorità dell'azione");
-        _priority.Tag = $"{profile.Priority}, dal profilo";
+        _delay = Number((action.DelayMs / 1000.0).ToString("0.##"), L.T("Ritardo in secondi"));
+        _priority = Number(action.Priority?.ToString() ?? "", L.T("Priorità dell'azione"));
+        _priority.Tag = L.F($"{profile.Priority}, dal profilo");
         _priority.Width = 140;
         var numbers = new WrapPanel();
-        numbers.Children.Add(Field("Ritardo (secondi)", _delay));
-        if (h is ISettingHandler) numbers.Children.Add(Field("Priorità nei conflitti (0–100)", _priority));
-        var add = new Button { Content = "Aggiungi condizione", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 0) };
+        numbers.Children.Add(Field(L.T("Ritardo (secondi)"), _delay));
+        if (h is ISettingHandler) numbers.Children.Add(Field(L.T("Priorità nei conflitti (0–100)"), _priority));
+        var add = new Button { Content = L.T("Aggiungi condizione"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 0) };
         add.Click += (_, _) => AddConditionMenu(add);
-        _proceed = new CheckBox { Content = new TextBlock { Text = "Se fallisce, prosegui con le azioni successive", TextWrapping = TextWrapping.Wrap }, IsChecked = action.ContinueOnError, Margin = new Thickness(0, 16, 0, 0), ToolTip = "Se è spento, un errore annulla anche le modifiche già fatte da questa sequenza" };
+        _proceed = new CheckBox { Content = new TextBlock { Text = L.T("Se fallisce, prosegui con le azioni successive"), TextWrapping = TextWrapping.Wrap }, IsChecked = action.ContinueOnError, Margin = new Thickness(0, 16, 0, 0), ToolTip = L.T("Se è spento, un errore annulla anche le modifiche già fatte da questa sequenza") };
         var advanced = new StackPanel { Margin = new Thickness(24, 12, 0, 0) };
-        foreach (var e in new UIElement[] { numbers, Ui.Text("Condizioni", "Label", 4), _conditionList, add, _proceed }) advanced.Children.Add(e);
-        var fold = new Expander { Header = new TextBlock { Text = "Opzioni avanzate", FontWeight = FontWeights.Medium, FontSize = 13 }, Content = advanced, Margin = new Thickness(0, 20, 0, 0) };
-        AutomationProperties.SetName(fold, "Opzioni avanzate");
+        foreach (var e in new UIElement[] { numbers, Ui.Text(L.T("Condizioni"), "Label", 4), _conditionList, add, _proceed }) advanced.Children.Add(e);
+        var fold = new Expander { Header = new TextBlock { Text = L.T("Opzioni avanzate"), FontWeight = FontWeights.Medium, FontSize = 13 }, Content = advanced, Margin = new Thickness(0, 20, 0, 0) };
+        AutomationProperties.SetName(fold, L.T("Opzioni avanzate"));
         body.Children.Add(fold);
         body.Children.Add(_error);
         AutomationProperties.SetLiveSetting(_error, AutomationLiveSetting.Polite);
@@ -336,10 +336,10 @@ public sealed class ActionForm : StackPanel
         _action.ContinueOnError = _proceed.IsChecked == true;
         Error = "";
         if (double.TryParse(_delay.Text.Trim().Replace(',', '.') is { Length: > 0 } d ? d : "0", NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && seconds is >= 0 and <= 600) _action.DelayMs = (int)(seconds * 1000);
-        else Error = "Il ritardo deve essere tra 0 e 600 secondi";
+        else Error = L.T("Il ritardo deve essere tra 0 e 600 secondi");
         if (_priority.Text.Trim().Length == 0) _action.Priority = null;
         else if (int.TryParse(_priority.Text, out var p) && p is >= 0 and <= 100) _action.Priority = p;
-        else Error = "La priorità deve essere un numero tra 0 e 100, oppure vuota";
+        else Error = L.T("La priorità deve essere un numero tra 0 e 100, oppure vuota");
         _error.Text = Error;
         _error.Visibility = Error.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         SyncRestore();
@@ -371,16 +371,16 @@ public sealed class ActionForm : StackPanel
         foreach (var c in _action.Conditions)
         {
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var remove = new Button { Content = "", Style = Ui.Style("IconButton"), ToolTip = "Rimuovi condizione" };
-            AutomationProperties.SetName(remove, "Rimuovi condizione");
+            var remove = new Button { Content = "", Style = Ui.Style("IconButton"), ToolTip = L.T("Rimuovi condizione") };
+            AutomationProperties.SetName(remove, L.T("Rimuovi condizione"));
             remove.Click += (_, _) => { _action.Conditions.Remove(c); ConditionsChanged(); };
-            var negate = new Button { Content = "Inverti", Margin = new Thickness(8, 0, 4, 0), ToolTip = "Passa da «è» a «non è»" };
+            var negate = new Button { Content = L.T("Inverti"), Margin = new Thickness(8, 0, 4, 0), ToolTip = L.T("Passa da «è» a «non è»") };
             negate.Click += (_, _) => { c.Negate = !c.Negate; ConditionsChanged(); };
             DockPanel.SetDock(remove, Dock.Right);
             DockPanel.SetDock(negate, Dock.Right);
             row.Children.Add(remove);
             row.Children.Add(negate);
-            row.Children.Add(new TextBlock { Text = "Solo se " + ActionRow.ConditionText(c), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            row.Children.Add(new TextBlock { Text = L.T("Solo se ") + ActionRow.ConditionText(c), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             _conditionList.Children.Add(row);
         }
     }
@@ -388,12 +388,12 @@ public sealed class ActionForm : StackPanel
     private void AddConditionMenu(Button button)
     {
         void Add(ConditionType type, string target, string label) { _action.Conditions.Add(new() { Type = type, Target = target, Label = label }); ConditionsChanged(); }
-        var items = new List<(string, string, Action?)> { ("Monitor collegato", "", null) };
+        var items = new List<(string, string, Action?)> { (L.T("Monitor collegato"), "", null) };
         foreach (var m in Displays.All(true)) items.Add((m.Name, "", () => Add(ConditionType.MonitorConnected, m.Id, m.Name)));
-        items.Add(("Dispositivo audio disponibile", "", null));
+        items.Add((L.T("Dispositivo audio disponibile"), "", null));
         foreach (var d in CoreAudio.Devices(false, true).Concat(CoreAudio.Devices(true, true))) items.Add((d.Name, "", () => Add(ConditionType.AudioDeviceAvailable, d.Id, d.Name)));
-        items.Add(("Altro", "", null));
-        items.Add(("Programma in esecuzione…", "", () => { if (ProcessPicker.Pick(_owner) is { } p) Add(ConditionType.ProcessRunning, p.Name, p.Name); }));
+        items.Add((L.T("Altro"), "", null));
+        items.Add((L.T("Programma in esecuzione…"), "", () => { if (ProcessPicker.Pick(_owner) is { } p) Add(ConditionType.ProcessRunning, p.Name, p.Name); }));
         Ui.Menu(button, [.. items]);
     }
 }
@@ -411,14 +411,14 @@ public sealed class ActionPicker : Window
 
     private ActionPicker(Window owner, AppHost host, Profile profile, ProfileEvent ev)
     {
-        Title = "Aggiungi azione";
+        Title = L.T("Aggiungi azione");
         Width = 560;
         Height = 620;
         Ui.Dialog(this, owner);
-        var search = new TextBox { Tag = "Cerca volume, schermo, mouse", Margin = new Thickness(0, 16, 0, 12) };
-        AutomationProperties.SetName(search, "Cerca azioni");
+        var search = new TextBox { Tag = L.T("Cerca volume, schermo, mouse"), Margin = new Thickness(0, 16, 0, 12) };
+        AutomationProperties.SetName(search, L.T("Cerca azioni"));
         var list = new ListBox();
-        AutomationProperties.SetName(list, "Azioni disponibili");
+        AutomationProperties.SetName(list, L.T("Azioni disponibili"));
 
         void Fill()
         {
@@ -432,11 +432,11 @@ public sealed class ActionPicker : Window
                 foreach (var h in found)
                 {
                     var blocked = host.Registry.Blocked(profile, new ActionItem { Type = h.Type });
-                    Add(h.Title + (h.Experimental ? " (sperimentale)" : ""), blocked ?? Short(h.Help), blocked is null ? h : null, blocked is not null);
+                    Add(h.Title + (h.Experimental ? L.T(" (sperimentale)") : ""), blocked ?? Short(h.Help), blocked is null ? h : null, blocked is not null);
                 }
             }
-            if (Match("Profilo tastiera Wooting", "App Linking Wootility")) { Header("Tastiera"); Add("Profilo tastiera Wooting", "Si cambia con App Linking di Wootility. Apre la guida.", "wooting", false); }
-            if (list.Items.Count == 0) list.Items.Add(new ListBoxItem { Content = Ui.Text("Nessuna azione corrisponde alla ricerca"), IsEnabled = false });
+            if (Match(L.T("Profilo tastiera Wooting"), "App Linking Wootility")) { Header(L.T("Tastiera")); Add(L.T("Profilo tastiera Wooting"), L.T("Si cambia con App Linking di Wootility. Apre la guida."), "wooting", false); }
+            if (list.Items.Count == 0) list.Items.Add(new ListBoxItem { Content = Ui.Text(L.T("Nessuna azione corrisponde alla ricerca")), IsEnabled = false });
             list.SelectedItem = words.Length > 0 ? list.Items.Cast<ListBoxItem>().FirstOrDefault(i => i.IsEnabled && i.Tag is not null) : null;
         }
 
@@ -471,14 +471,14 @@ public sealed class ActionPicker : Window
             first?.Focus();
             e.Handled = true;
         };
-        var ok = new Button { Content = "Aggiungi", Style = Ui.Style("Primary"), IsDefault = true, Margin = new Thickness(8, 0, 0, 0), IsEnabled = false };
+        var ok = new Button { Content = L.T("Aggiungi"), Style = Ui.Style("Primary"), IsDefault = true, Margin = new Thickness(8, 0, 0, 0), IsEnabled = false };
         list.SelectionChanged += (_, _) => ok.IsEnabled = (list.SelectedItem as ListBoxItem)?.Tag is not null;
         ok.Click += (_, _) => Accept(list.SelectedItem as ListBoxItem);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-        buttons.Children.Add(new Button { Content = "Annulla", IsCancel = true });
+        buttons.Children.Add(new Button { Content = L.T("Annulla"), IsCancel = true });
         buttons.Children.Add(ok);
         var head = new StackPanel();
-        head.Children.Add(new TextBlock { Text = "Aggiungi azione", Style = Ui.Style("H1"), FontSize = 24 });
+        head.Children.Add(new TextBlock { Text = L.T("Aggiungi azione"), Style = Ui.Style("H1"), FontSize = 24 });
         head.Children.Add(Ui.Text(ActionRegistry.EventName(ev), top: 4));
         head.Children.Add(search);
         var root = new DockPanel { Margin = new Thickness(24, 20, 24, 20) };
@@ -514,16 +514,16 @@ public sealed class ProcessPicker : Window
 
     private ProcessPicker(Window owner)
     {
-        Title = "Processi aperti";
+        Title = L.T("Processi aperti");
         Width = 660;
         Height = 560;
         Ui.Dialog(this, owner);
         var root = new DockPanel { Margin = new Thickness(24, 20, 24, 20) };
-        var search = new TextBox { Tag = "Cerca per nome, titolo o percorso", Margin = new Thickness(0, 16, 0, 12) };
-        AutomationProperties.SetName(search, "Cerca processi");
+        var search = new TextBox { Tag = L.T("Cerca per nome, titolo o percorso"), Margin = new Thickness(0, 16, 0, 12) };
+        AutomationProperties.SetName(search, L.T("Cerca processi"));
         var list = new ListBox();
-        AutomationProperties.SetName(list, "Processi");
-        var ok = new Button { Content = "Usa questo processo", Style = Ui.Style("Primary"), IsDefault = true, IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
+        AutomationProperties.SetName(list, L.T("Processi"));
+        var ok = new Button { Content = L.T("Usa questo processo"), Style = Ui.Style("Primary"), IsDefault = true, IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
         var rows = Load();
 
         void Fill()
@@ -553,9 +553,9 @@ public sealed class ProcessPicker : Window
         list.SelectionChanged += (_, _) => ok.IsEnabled = list.SelectedItem is not null;
         ok.Click += (_, _) => Accept();
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-        buttons.Children.Add(new Button { Content = "Annulla", IsCancel = true });
+        buttons.Children.Add(new Button { Content = L.T("Annulla"), IsCancel = true });
         buttons.Children.Add(ok);
-        var title = new TextBlock { Text = "Processi aperti", Style = Ui.Style("H1"), FontSize = 24 };
+        var title = new TextBlock { Text = L.T("Processi aperti"), Style = Ui.Style("H1"), FontSize = 24 };
         DockPanel.SetDock(title, Dock.Top);
         DockPanel.SetDock(search, Dock.Top);
         DockPanel.SetDock(buttons, Dock.Bottom);
@@ -579,7 +579,7 @@ public sealed class ProcessPicker : Window
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         return [.. new ProcessList().Snapshot()
             .Where(p => p.Pid != Environment.ProcessId && (titles.ContainsKey(p.Pid) || p.Path?.StartsWith(windows, StringComparison.OrdinalIgnoreCase) != true))
-            .Select(p => new Row(p, titles.GetValueOrDefault(p.Pid, ""), p.Path ?? "percorso non leggibile: verrà usato il nome", titles.ContainsKey(p.Pid)))
+            .Select(p => new Row(p, titles.GetValueOrDefault(p.Pid, ""), p.Path ?? L.T("percorso non leggibile: verrà usato il nome"), titles.ContainsKey(p.Pid)))
             .OrderByDescending(r => r.HasWindow).ThenBy(r => r.Info.Name, StringComparer.OrdinalIgnoreCase)
             .DistinctBy(r => (r.Info.Name, r.Path, r.Title))];
     }

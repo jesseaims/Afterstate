@@ -108,7 +108,7 @@ public sealed class ProcessMonitor : IProcessSource, IDisposable
             var hook = SetWinEventHook(3, 3, 0, _callback, 0, 0, 0);
             while (GetMessage(out _, 0, 0, 0) > 0) { }
             UnhookWinEvent(hook);
-        }) { IsBackground = true, Name = "Primo piano" };
+        }) { IsBackground = true, Name = L.T("Primo piano") };
         _thread.Start();
         _timer = new Timer(_ => ProcessesChanged?.Invoke(), null, intervalMs, intervalMs);
     }

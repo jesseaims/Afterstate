@@ -64,22 +64,22 @@ public static class CoreAudio
     public static string Resolve(string id, bool capture)
     {
         if (id is "" or DefaultId)
-            return DefaultDeviceId(capture, 0) ?? throw new ResourceUnavailableException(capture ? "Nessun microfono disponibile" : "Nessuna uscita audio disponibile");
-        return Devices(capture, fresh: true).Any(d => d.Id == id) ? id : throw new ResourceUnavailableException("Il dispositivo audio non è collegato");
+            return DefaultDeviceId(capture, 0) ?? throw new ResourceUnavailableException(capture ? L.T("Nessun microfono disponibile") : L.T("Nessuna uscita audio disponibile"));
+        return Devices(capture, fresh: true).Any(d => d.Id == id) ? id : throw new ResourceUnavailableException(L.T("Il dispositivo audio non è collegato"));
     }
 
-    public static string NameOf(string id) => Devices(false).Concat(Devices(true)).FirstOrDefault(d => d.Id == id)?.Name ?? "dispositivo scollegato";
+    public static string NameOf(string id) => Devices(false).Concat(Devices(true)).FirstOrDefault(d => d.Id == id)?.Name ?? L.T("dispositivo scollegato");
 
     private static T WithEndpoint<T>(string id, Func<IAudioEndpointVolume, T> f)
     {
         var e = Enumerator();
         try
         {
-            if (e.GetDevice(id, out var d) != 0) throw new ResourceUnavailableException("Il dispositivo audio non è collegato");
+            if (e.GetDevice(id, out var d) != 0) throw new ResourceUnavailableException(L.T("Il dispositivo audio non è collegato"));
             try
             {
                 d.GetState(out int state);
-                if (state != 1) throw new ResourceUnavailableException("Il dispositivo audio non è attivo");
+                if (state != 1) throw new ResourceUnavailableException(L.T("Il dispositivo audio non è attivo"));
                 var iid = typeof(IAudioEndpointVolume).GUID;
                 Check(d.Activate(ref iid, 23, IntPtr.Zero, out var o));
                 try { return f((IAudioEndpointVolume)o); } finally { Marshal.ReleaseComObject(o); }
@@ -156,7 +156,7 @@ public static class CoreAudio
             if (volume is { } x) Check(v.SetMasterVolume((float)Math.Clamp(x, 0, 1), ref _context));
             if (mute is { } m) Check(v.SetMute(m, ref _context));
         });
-        if (n == 0) throw new ResourceUnavailableException("L'applicazione non ha una sessione audio attiva");
+        if (n == 0) throw new ResourceUnavailableException(L.T("L'applicazione non ha una sessione audio attiva"));
     }
 
     /// <summary>Interfaccia non documentata, la stessa usata dal pannello Audio. Il risultato viene sempre riletto.</summary>
@@ -164,25 +164,25 @@ public static class CoreAudio
     {
         var o = Activator.CreateInstance(Type.GetTypeFromCLSID(new("870af99c-171d-4f9e-af0d-e63df40c2bc9"))!)!;
         try { Check(((IPolicyConfig)o).SetDefaultEndpoint(id, role)); }
-        catch (InvalidCastException) { throw new ActionException("Il cambio del dispositivo predefinito non è supportato da questa versione di Windows"); }
+        catch (InvalidCastException) { throw new ActionException(L.T("Il cambio del dispositivo predefinito non è supportato da questa versione di Windows")); }
         finally { Marshal.ReleaseComObject(o); }
         Invalidate();
     }
 
     private static string FriendlyName(IMMDevice d)
     {
-        if (d.OpenPropertyStore(0, out var store) != 0) return "Dispositivo audio";
+        if (d.OpenPropertyStore(0, out var store) != 0) return L.T("Dispositivo audio");
         var key = new PropertyKey { Id = new("a45c254e-df1c-4efd-8020-67d146a850e0"), Pid = 14 };
         try
         {
-            if (store.GetValue(ref key, out var v) != 0) return "Dispositivo audio";
-            try { return v.Type == 31 ? Marshal.PtrToStringUni(v.Pointer) ?? "Dispositivo audio" : "Dispositivo audio"; }
+            if (store.GetValue(ref key, out var v) != 0) return L.T("Dispositivo audio");
+            try { return v.Type == 31 ? Marshal.PtrToStringUni(v.Pointer) ?? L.T("Dispositivo audio") : L.T("Dispositivo audio"); }
             finally { PropVariantClear(ref v); }
         }
         finally { Marshal.ReleaseComObject(store); }
     }
 
-    private static void Check(int hr) { if (hr < 0) throw new ActionException($"Errore audio di Windows (0x{hr:X8})"); }
+    private static void Check(int hr) { if (hr < 0) throw new ActionException(L.F($"Errore audio di Windows (0x{hr:X8})")); }
 
     private static IMMDeviceEnumerator Enumerator() =>
         (IMMDeviceEnumerator)Activator.CreateInstance(Type.GetTypeFromCLSID(new("BCDE0395-E52F-467C-8E3D-C4579291692E"))!)!;
@@ -313,7 +313,7 @@ public abstract class MuteAdapter : IResourceAdapter
     public abstract string DescribeResource(string id);
     protected static bool Flag(JsonNode v) => bool.Parse(v.ToString());
     public bool AreEqual(JsonNode a, JsonNode b) => Flag(a) == Flag(b);
-    public string Format(JsonNode v) => Flag(v) ? "muto" : "audio attivo";
+    public string Format(JsonNode v) => Flag(v) ? L.T("muto") : L.T("audio attivo");
 }
 
 public sealed class DeviceVolumeAdapter : VolumeAdapter
@@ -329,7 +329,7 @@ public sealed class DeviceVolumeAdapter : VolumeAdapter
         if (Math.Abs(before - want) < 0.006) return;
         // Alcune cuffie USB accettano il comando ma non hanno un controllo di volume.
         for (int i = 0; i < 4 && CoreAudio.GetVolume(id) == before; i++) await Task.Delay(50, ct);
-        if (CoreAudio.GetVolume(id) == before) throw new ActionException($"Il driver di {CoreAudio.NameOf(id)} non permette di cambiare il volume (resta al {before * 100:0}%)");
+        if (CoreAudio.GetVolume(id) == before) throw new ActionException(L.F($"Il driver di {CoreAudio.NameOf(id)} non permette di cambiare il volume (resta al {before * 100:0}%)"));
     }
 }
 
@@ -346,16 +346,16 @@ public sealed class SessionVolumeAdapter : VolumeAdapter
     public override string Kind => "audio.app.volume";
     public override Task<JsonNode> ReadAsync(string id, CancellationToken ct) => Task.FromResult<JsonNode>(JsonValue.Create(SessionMuteAdapter.Session(id).Volume));
     public override Task ApplyAsync(string id, JsonNode v, CancellationToken ct) { CoreAudio.SetSession(id, Number(v), null); return Task.CompletedTask; }
-    public override string DescribeResource(string id) => "Volume app " + Path.GetFileName(id);
+    public override string DescribeResource(string id) => L.T("Volume app ") + Path.GetFileName(id);
 }
 
 public sealed class SessionMuteAdapter : MuteAdapter
 {
-    internal static (double Volume, bool Mute) Session(string id) => CoreAudio.GetSession(id) ?? throw new ResourceUnavailableException("sessione audio chiusa: il valore tornerà alla prossima apertura dell'app");
+    internal static (double Volume, bool Mute) Session(string id) => CoreAudio.GetSession(id) ?? throw new ResourceUnavailableException(L.T("sessione audio chiusa: il valore tornerà alla prossima apertura dell'app"));
     public override string Kind => "audio.app.mute";
     public override Task<JsonNode> ReadAsync(string id, CancellationToken ct) => Task.FromResult<JsonNode>(JsonValue.Create(Session(id).Mute));
     public override Task ApplyAsync(string id, JsonNode v, CancellationToken ct) { CoreAudio.SetSession(id, null, Flag(v)); return Task.CompletedTask; }
-    public override string DescribeResource(string id) => "Mute app " + Path.GetFileName(id);
+    public override string DescribeResource(string id) => L.T("Mute app ") + Path.GetFileName(id);
 }
 
 public sealed class DefaultDeviceAdapter : IResourceAdapter
@@ -365,7 +365,7 @@ public sealed class DefaultDeviceAdapter : IResourceAdapter
     public Task<JsonNode> ReadAsync(string id, CancellationToken ct)
     {
         var o = new JsonObject();
-        for (int role = 0; role < 3; role++) o[role.ToString()] = CoreAudio.DefaultDeviceId(id == "capture", role) ?? throw new ResourceUnavailableException("Nessun dispositivo audio predefinito");
+        for (int role = 0; role < 3; role++) o[role.ToString()] = CoreAudio.DefaultDeviceId(id == "capture", role) ?? throw new ResourceUnavailableException(L.T("Nessun dispositivo audio predefinito"));
         return Task.FromResult<JsonNode>(o);
     }
 
@@ -376,14 +376,14 @@ public sealed class DefaultDeviceAdapter : IResourceAdapter
         for (int role = 0; role < 3; role++)
         {
             var want = v.Str(role.ToString());
-            if (available.All(d => d.Id != want)) throw new ResourceUnavailableException("Il dispositivo audio non è collegato");
+            if (available.All(d => d.Id != want)) throw new ResourceUnavailableException(L.T("Il dispositivo audio non è collegato"));
             if (CoreAudio.DefaultDeviceId(id == "capture", role) != want) CoreAudio.SetDefaultDevice(want, role);
         }
         return Task.CompletedTask;
     }
 
     public string Format(JsonNode value) => CoreAudio.NameOf(((JsonObject)value).Str("0"));
-    public string DescribeResource(string id) => id == "capture" ? "Microfono predefinito" : "Uscita audio predefinita";
+    public string DescribeResource(string id) => id == "capture" ? L.T("Microfono predefinito") : L.T("Uscita audio predefinita");
 }
 
 // ---- Azioni --------------------------------------------------------------------------
@@ -392,8 +392,8 @@ public sealed class DeviceVolumeAction(bool capture) : ISettingHandler
 {
     public string Type => capture ? "audio.input" : "audio.output";
     public string Category => "Audio";
-    public string Title => capture ? "Volume del microfono" : "Volume di uscita";
-    public string ShortTitle => capture ? "Microfono" : "Volume";
+    public string Title => capture ? L.T("Volume del microfono") : L.T("Volume di uscita");
+    public string ShortTitle => capture ? L.T("Microfono") : "Volume";
     public bool WindowsNative => true;
 
     public IEnumerable<string> Touches(JsonObject p, Profile _)
@@ -403,32 +403,32 @@ public sealed class DeviceVolumeAction(bool capture) : ISettingHandler
         if (p.OptBool("mute") is not null) yield return "audio.mute:" + id;
     }
 
-    public string Help => "Agisce sul dispositivo. «Predefinito» indica quello in uso quando l'azione parte; il ripristino torna sempre sullo stesso.";
+    public string Help => L.T("Agisce sul dispositivo. «Predefinito» indica quello in uso quando l'azione parte; il ripristino torna sempre sullo stesso.");
     public bool RequiresReview => false;
     public bool Experimental => false;
 
-    public IReadOnlyList<ParamSpec> Specs { get; } =
+    public IReadOnlyList<ParamSpec> Specs =>
     [
-        new("device", "Dispositivo", capture ? ParamKind.CaptureDevice : ParamKind.RenderDevice) { IsTarget = true, Required = true, Default = CoreAudio.DefaultId },
-        new("volume", "Volume", ParamKind.Percent) { Default = 50, Help = "Spegni l'interruttore per non cambiarlo" },
-        new("mute", "Muto", ParamKind.OptionalToggle),
+        new("device", L.T("Dispositivo"), capture ? ParamKind.CaptureDevice : ParamKind.RenderDevice) { IsTarget = true, Required = true, Default = CoreAudio.DefaultId },
+        new("volume", "Volume", ParamKind.Percent) { Default = 50, Help = L.T("Spegni l'interruttore per non cambiarlo") },
+        new("mute", L.T("Muto"), ParamKind.OptionalToggle),
     ];
 
     public IEnumerable<string> ValidateExtra(JsonObject p)
     {
-        if (p.OptInt("volume") is null && p.OptBool("mute") is null) yield return "Imposta il volume, il muto o entrambi";
+        if (p.OptInt("volume") is null && p.OptBool("mute") is null) yield return L.T("Imposta il volume, il muto o entrambi");
     }
 
     public ActionSummary Describe(JsonObject p) => new(DeviceLabel(p, capture), ValueLabel(p));
 
     internal static string ValueLabel(JsonObject p) =>
-        string.Join(" · ", new[] { p.OptInt("volume") is { } v ? v + "%" : null, p.OptBool("mute") is { } m ? (m ? "muto" : "audio attivo") : null }.OfType<string>());
+        string.Join(" · ", new[] { p.OptInt("volume") is { } v ? v + "%" : null, p.OptBool("mute") is { } m ? (m ? L.T("muto") : L.T("audio attivo")) : null }.OfType<string>());
 
     internal static string DeviceLabel(JsonObject p, bool capture)
     {
         var id = p.Str("device");
-        if (id == CoreAudio.DefaultId) return capture ? "Microfono predefinito" : "Uscita predefinita";
-        return CoreAudio.Devices(capture).FirstOrDefault(d => d.Id == id)?.Name ?? (p.Str("deviceLabel") is { Length: > 0 } l ? l + " (non collegato)" : "Dispositivo non collegato");
+        if (id == CoreAudio.DefaultId) return capture ? L.T("Microfono predefinito") : L.T("Uscita predefinita");
+        return CoreAudio.Devices(capture).FirstOrDefault(d => d.Id == id)?.Name ?? (p.Str("deviceLabel") is { Length: > 0 } l ? l + L.T(" (non collegato)") : L.T("Dispositivo non collegato"));
     }
 
     public Task<IReadOnlyList<ResourceTarget>> ResolveAsync(JsonObject p, ActionContext ctx, CancellationToken ct)
@@ -445,8 +445,8 @@ public sealed class AppVolumeAction : ISettingHandler
 {
     public string Type => "audio.app";
     public string Category => "Audio";
-    public string Title => "Volume dell'applicazione";
-    public string ShortTitle => "Volume app";
+    public string Title => L.T("Volume dell'applicazione");
+    public string ShortTitle => L.T("Volume app");
     public bool WindowsNative => true;
 
     public IEnumerable<string> Touches(JsonObject p, Profile profile)
@@ -459,30 +459,30 @@ public sealed class AppVolumeAction : ISettingHandler
         }
     }
 
-    public string Help => "Come il mixer di Windows. L'app deve aver aperto una sessione audio: JConfigs la attende per il tempo indicato.";
+    public string Help => L.T("Come il mixer di Windows. L'app deve aver aperto una sessione audio: JConfigs la attende per il tempo indicato.");
     public bool RequiresReview => false;
     public bool Experimental => false;
 
-    public IReadOnlyList<ParamSpec> Specs { get; } =
+    public IReadOnlyList<ParamSpec> Specs =>
     [
-        new("app", "Applicazione", ParamKind.Process) { IsTarget = true, Help = "Vuoto = l'app che ha attivato il profilo" },
-        new("volume", "Volume", ParamKind.Percent) { Default = 50, Help = "Spegni l'interruttore per non cambiarlo" },
-        new("mute", "Muto", ParamKind.OptionalToggle),
-        new("wait", "Attesa massima (secondi)", ParamKind.Integer) { IsTarget = true, Default = 20, Min = 0, Max = 120 },
+        new("app", L.T("Applicazione"), ParamKind.Process) { IsTarget = true, Help = L.T("Vuoto = l'app che ha attivato il profilo") },
+        new("volume", "Volume", ParamKind.Percent) { Default = 50, Help = L.T("Spegni l'interruttore per non cambiarlo") },
+        new("mute", L.T("Muto"), ParamKind.OptionalToggle),
+        new("wait", L.T("Attesa massima (secondi)"), ParamKind.Integer) { IsTarget = true, Default = 20, Min = 0, Max = 120 },
     ];
 
     public IEnumerable<string> ValidateExtra(JsonObject p)
     {
-        if (p.OptInt("volume") is null && p.OptBool("mute") is null) yield return "Imposta il volume, il muto o entrambi";
+        if (p.OptInt("volume") is null && p.OptBool("mute") is null) yield return L.T("Imposta il volume, il muto o entrambi");
     }
 
     public ActionSummary Describe(JsonObject p) =>
-        new(p.Str("app") is { Length: > 0 } a ? Path.GetFileName(a) : "App del profilo", DeviceVolumeAction.ValueLabel(p));
+        new(p.Str("app") is { Length: > 0 } a ? Path.GetFileName(a) : L.T("App del profilo"), DeviceVolumeAction.ValueLabel(p));
 
     public async Task<IReadOnlyList<ResourceTarget>> ResolveAsync(JsonObject p, ActionContext ctx, CancellationToken ct)
     {
         var candidates = p.Str("app") is { Length: > 0 } app ? [app] : ctx.Triggers.Select(t => t.Path ?? t.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (candidates.Count == 0) throw new ResourceUnavailableException("L'app del profilo non è aperta");
+        if (candidates.Count == 0) throw new ResourceUnavailableException(L.T("L'app del profilo non è aperta"));
         var deadline = Environment.TickCount64 + (ctx.Probe ? 0 : p.Int("wait", 20) * 1000L);
         while (true)
         {
@@ -498,7 +498,7 @@ public sealed class AppVolumeAction : ISettingHandler
                 return list;
             }
             if (Environment.TickCount64 >= deadline)
-                throw new ResourceUnavailableException(ctx.Probe ? "Nessuna sessione audio aperta adesso: verrà attesa all'avvio" : $"{Path.GetFileName(candidates[0])} non ha aperto una sessione audio entro {p.Int("wait", 20)} secondi");
+                throw new ResourceUnavailableException(ctx.Probe ? L.T("Nessuna sessione audio aperta adesso: verrà attesa all'avvio") : L.F($"{Path.GetFileName(candidates[0])} non ha aperto una sessione audio entro {p.Int("wait", 20)} secondi"));
             await Task.Delay(500, ct);
         }
     }
@@ -508,29 +508,29 @@ public sealed class DefaultDeviceAction(Func<bool> enabled) : ISettingHandler
 {
     public string Type => "audio.default";
     public string Category => "Audio";
-    public string Title => "Uscita audio predefinita";
-    public string ShortTitle => "Uscita audio";
+    public string Title => L.T("Uscita audio predefinita");
+    public string ShortTitle => L.T("Uscita audio");
     public IEnumerable<string> Touches(JsonObject p, Profile _) => [Type];
-    public string Help => "Cambia il dispositivo usato da Windows. Usa un'interfaccia non documentata: va abilitata nelle Impostazioni. Alcune app già aperte possono restare sul dispositivo precedente.";
+    public string Help => L.T("Cambia il dispositivo usato da Windows. Usa un'interfaccia non documentata: va abilitata nelle Impostazioni. Alcune app già aperte possono restare sul dispositivo precedente.");
     public bool RequiresReview => false;
     public bool Experimental => true;
 
-    public IReadOnlyList<ParamSpec> Specs { get; } =
+    public IReadOnlyList<ParamSpec> Specs =>
     [
-        new("device", "Dispositivo", ParamKind.RenderDevice) { Required = true },
-        new("communications", "Anche per le comunicazioni", ParamKind.Toggle) { Default = false },
+        new("device", L.T("Dispositivo"), ParamKind.RenderDevice) { Required = true },
+        new("communications", L.T("Anche per le comunicazioni"), ParamKind.Toggle) { Default = false },
     ];
 
     public IEnumerable<string> ValidateExtra(JsonObject p)
     {
-        if (p.Str("device") == CoreAudio.DefaultId) yield return "Scegli un dispositivo specifico";
+        if (p.Str("device") == CoreAudio.DefaultId) yield return L.T("Scegli un dispositivo specifico");
     }
 
-    public ActionSummary Describe(JsonObject p) => new("Uscita predefinita", DeviceVolumeAction.DeviceLabel(p, false));
+    public ActionSummary Describe(JsonObject p) => new(L.T("Uscita predefinita"), DeviceVolumeAction.DeviceLabel(p, false));
 
     public async Task<IReadOnlyList<ResourceTarget>> ResolveAsync(JsonObject p, ActionContext ctx, CancellationToken ct)
     {
-        if (!enabled()) throw new ActionException("Il cambio dell'uscita predefinita è sperimentale: abilitalo in Impostazioni");
+        if (!enabled()) throw new ActionException(L.T("Il cambio dell'uscita predefinita è sperimentale: abilitalo in Impostazioni"));
         var id = CoreAudio.Resolve(p.Str("device"), false);
         var key = new ResourceKey("audio.default", "render");
         var v = (JsonObject)(ctx.Baseline(key) ?? await new DefaultDeviceAdapter().ReadAsync("render", ct));

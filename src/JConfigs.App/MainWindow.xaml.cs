@@ -29,6 +29,7 @@ public partial class MainWindow : Window
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 20);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width - 20);
         Page.Content = _profiles;
+        ShowLanguage();
         _profiles.SettingsRequested += () => NavSettings.IsChecked = true;
         Closing += (_, e) => { if (!CanLeave()) e.Cancel = true; };
         host.Engine.StatusChanged += Queue;
@@ -42,6 +43,26 @@ public partial class MainWindow : Window
     /// <summary>Chiede cosa fare delle modifiche non salvate. Falso se l'utente annulla.</summary>
     public bool CanLeave() => _profiles.CanLeave();
 
+    /// <summary>Riprende posizione, misure e profilo aperto della finestra precedente, nella stessa pagina.</summary>
+    public void TakePlaceOf(MainWindow old)
+    {
+        var b = old.RestoreBounds;
+        if (!b.IsEmpty) (Left, Top, Width, Height) = (b.Left, b.Top, b.Width, b.Height);
+        WindowState = old.WindowState;
+        _profiles.Open(old._profiles.Draft?.Id);
+        (old.NavActivity.IsChecked == true ? NavActivity : old.NavSettings.IsChecked == true ? NavSettings : NavProfiles).IsChecked = true;
+        (L.Language == L.English ? English : Italian).Focus();
+    }
+
+    private void ShowLanguage() => (L.Language == L.English ? English : Italian).IsChecked = true;
+
+    private void OnLanguage(object sender, RoutedEventArgs e)
+    {
+        var choice = sender == English ? L.English : L.Italian;
+        // Differito: la finestra viene sostituita, e non può succedere durante il suo stesso clic. Se l'utente annulla, torna la scelta di prima.
+        Dispatcher.BeginInvoke(() => { ((App)Application.Current).SetLanguage(choice); ShowLanguage(); }, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     /// <summary>Con poco spazio la barra laterale mostra solo le icone.</summary>
     private void OnSize(object sender, SizeChangedEventArgs e)
     {
@@ -51,6 +72,8 @@ public partial class MainWindow : Window
         RailColumn.Width = new GridLength(compact ? 60 : 240);
         Rail.Margin = new Thickness(compact ? 10 : 16, 16, compact ? 9 : 16, 16);
         Logo.Width = Logo.Height = compact ? 40 : 72;
+        Languages.Rows = compact ? 2 : 1;
+        (Italian.Content, English.Content) = compact ? ("IT", "EN") : ("Italiano", "English");
         StatusDot.Margin = new Thickness(compact ? 16 : 4, 0, 8, 0);
         AppName.Visibility = StatusText.Visibility = StatusDetail.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         Refresh();
@@ -71,17 +94,17 @@ public partial class MainWindow : Window
         var applied = _host.Engine.Status.Where(s => s.State is ProfileState.Active or ProfileState.Applying).Select(s => s.Name).ToList();
         int waiting = _host.Engine.Status.Count(s => s.State == ProfileState.Waiting);
         StatusDot.Fill = Ui.Brush(paused ? "Amber" : "Accent");
-        StatusText.Text = paused ? "Automazioni sospese" : "Monitoraggio attivo";
+        StatusText.Text = paused ? L.T("Automazioni sospese") : L.T("Monitoraggio attivo");
         int idle = _host.Engine.Status.Count(s => s.State == ProfileState.Idle);
-        StatusDetail.Text = paused ? "Nessun profilo verrà applicato" : applied.Count > 0 ? "Applicati: " + string.Join(", ", applied)
-            : waiting == 0 ? "Nessuna app da cercare" : waiting == 1 ? "1 profilo in attesa della sua app" : $"{waiting} profili in attesa delle loro app";
-        if (!paused && idle > 0) StatusDetail.Text += idle == 1 ? ". 1 profilo abilitato non monitorato" : $". {idle} profili abilitati non monitorati";
+        StatusDetail.Text = paused ? L.T("Nessun profilo verrà applicato") : applied.Count > 0 ? L.T("Applicati: ") + string.Join(", ", applied)
+            : waiting == 0 ? L.T("Nessuna app da cercare") : waiting == 1 ? L.T("1 profilo in attesa della sua app") : L.F($"{waiting} profili in attesa delle loro app");
+        if (!paused && idle > 0) StatusDetail.Text += idle == 1 ? L.T(". 1 profilo abilitato non monitorato") : L.F($". {idle} profili abilitati non monitorati");
         StatusCard.ToolTip = StatusText.Text + ". " + StatusDetail.Text;
-        var pause = paused ? "Riprendi automazioni" : "Sospendi automazioni";
+        var pause = paused ? L.T("Riprendi automazioni") : L.T("Sospendi automazioni");
         PauseButton.Content = Label(pause, paused ? "\uE768" : "\uE769");
         PauseButton.ToolTip = pause;
         System.Windows.Automation.AutomationProperties.SetName(PauseButton, pause);
-        RestoreButton.Content = Label("Ripristina impostazioni", "\uE777");
+        RestoreButton.Content = Label(L.T("Ripristina impostazioni"), "\uE777");
         (Page.Content as IPage)?.Refresh();
     }
 
@@ -118,8 +141,8 @@ public partial class MainWindow : Window
         RestoreButton.IsEnabled = true;
         Refresh();
         var pending = _host.Engine.Arbiter.Status.Where(s => s.PendingRestore).Select(s => $"• {s.Description}: {s.Error}").ToList();
-        Ui.Info(this, "Ripristina impostazioni", pending.Count > 0
-            ? "Alcuni dispositivi non sono disponibili. Li ripristinerò appena tornano:\n\n" + string.Join("\n", pending)
-            : n == 0 ? "Non c'è nulla da ripristinare: nessuna impostazione risulta modificata da JConfigs." : $"Fatto. Impostazioni riportate ai valori originali: {n}.");
+        Ui.Info(this, L.T("Ripristina impostazioni"), pending.Count > 0
+            ? L.T("Alcuni dispositivi non sono disponibili. Li ripristinerò appena tornano:\n\n") + string.Join("\n", pending)
+            : n == 0 ? L.T("Non c'è nulla da ripristinare: nessuna impostazione risulta modificata da JConfigs.") : L.F($"Fatto. Impostazioni riportate ai valori originali: {n}."));
     }
 }

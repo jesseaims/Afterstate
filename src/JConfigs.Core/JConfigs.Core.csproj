@@ -1,2 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="English.json" LogicalName="English.json" />
+  </ItemGroup>
 </Project>

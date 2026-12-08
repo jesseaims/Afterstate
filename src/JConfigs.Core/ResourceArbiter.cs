@@ -111,7 +111,7 @@ public sealed class ResourceArbiter
         {
             if (_entries.ContainsKey(key)) continue;
             try { result[key] = await _registry.Adapter(key.Kind).ReadAsync(key.Id, CancellationToken.None); }
-            catch (Exception ex) { _log.Info("Cattura", $"{key.Kind}: {ex.Message}"); }
+            catch (Exception ex) { _log.Info(L.T("Cattura"), $"{key.Kind}: {Errors.Text(ex)}"); }
         }
         return result;
     });
@@ -168,14 +168,14 @@ public sealed class ResourceArbiter
             if (e.Claims.Count > 0)
             {
                 await SettleAsync(e, adapter, e.Original, null);
-                _log.Info("Ripristino", $"{adapter.DescribeResource(e.Id)}: subentra «{e.Winner!.ProfileName}» con {adapter.Format(e.Winner.Value)}");
+                _log.Info(L.T("Ripristino"), L.F($"{adapter.DescribeResource(e.Id)}: subentra «{e.Winner!.ProfileName}» con {adapter.Format(e.Winner.Value)}"));
                 continue;
             }
             if (!forceOriginal && lead.Restore == RestoreMode.Keep)
             {
                 _entries.Remove(e.Key);
                 TrySaveJournal();
-                _log.Info("Ripristino", $"{adapter.DescribeResource(e.Id)}: valore conservato come richiesto");
+                _log.Info(L.T("Ripristino"), L.F($"{adapter.DescribeResource(e.Id)}: valore conservato come richiesto"));
                 continue;
             }
             var target = !forceOriginal && lead is { Restore: RestoreMode.Explicit, ExplicitValue: not null } ? lead.ExplicitValue : e.Original;
@@ -197,7 +197,7 @@ public sealed class ResourceArbiter
             var before = e.Original;
             e.Original = target.Value;
             SaveJournal();
-            return ($"{text} (quando «{e.Winner!.ProfileName}» avrà finito)", Undo(before));
+            return (L.F($"{text} (quando «{e.Winner!.ProfileName}» avrà finito)"), Undo(before));
         }
         var previous = e is not null ? e.RestoreTarget ?? e.Original : await adapter.ReadAsync(target.Key.Id, CancellationToken.None);
         if (e is null)
@@ -249,16 +249,16 @@ public sealed class ResourceArbiter
             if (e.RestoreTarget is null) { _entries.Remove(e.Key); TrySaveJournal(); continue; }
             JsonNode now;
             try { now = await adapter.ReadAsync(e.Id, CancellationToken.None); }
-            catch (Exception ex) { e.PendingRestore = true; e.Error = ex.Message; continue; }
+            catch (Exception ex) { e.PendingRestore = true; e.Error = Errors.Text(ex); continue; }
             if (!adapter.AreEqual(now, e.RestoreTarget) && !e.Written.Any(w => adapter.AreEqual(w, now)))
             {
-                _log.Info("Recupero", $"{adapter.DescribeResource(e.Id)}: modificato nel frattempo ({adapter.Format(now)}), lo lascio com'è");
+                _log.Info(L.T("Recupero"), L.F($"{adapter.DescribeResource(e.Id)}: modificato nel frattempo ({adapter.Format(now)}), lo lascio com'è"));
                 _entries.Remove(e.Key);
                 TrySaveJournal();
                 continue;
             }
             await SettleAsync(e, adapter, e.RestoreTarget, null);
-            if (!_entries.ContainsKey(e.Key)) _log.Success("Recupero", $"{adapter.DescribeResource(e.Id)}: ripristinato {adapter.Format(e.RestoreTarget ?? e.Original)}");
+            if (!_entries.ContainsKey(e.Key)) _log.Success(L.T("Recupero"), L.F($"{adapter.DescribeResource(e.Id)}: ripristinato {adapter.Format(e.RestoreTarget ?? e.Original)}"));
         }
         return 0;
     });
@@ -276,7 +276,7 @@ public sealed class ResourceArbiter
             try { now = await adapter.ReadAsync(e.Id, CancellationToken.None); }
             catch (Exception ex)
             {
-                if (!e.Lost) _log.Warn("Dispositivi", $"{adapter.DescribeResource(e.Id)} non disponibile: {ex.Message}");
+                if (!e.Lost) _log.Warn(L.T("Dispositivi"), L.F($"{adapter.DescribeResource(e.Id)} non disponibile: {Errors.Text(ex)}"));
                 e.Lost = true;
                 continue;
             }
@@ -285,10 +285,13 @@ public sealed class ResourceArbiter
             e.Current = now;
             if (adapter.AreEqual(now, e.Winner!.Value)) continue;
             await SettleAsync(e, adapter, e.Original, null);
-            _log.Info("Dispositivi", $"{adapter.DescribeResource(e.Id)}: riapplicato {adapter.Format(e.Winner!.Value)}");
+            _log.Info(L.T("Dispositivi"), L.F($"{adapter.DescribeResource(e.Id)}: riapplicato {adapter.Format(e.Winner!.Value)}"));
         }
         return 0;
     });
+
+    /// <summary>Ricalcola i testi mostrati, senza toccare le risorse.</summary>
+    public Task RefreshViewAsync() => WithLock(() => Task.FromResult(0));
 
     public Task UpdateRankingAsync(IReadOnlyDictionary<Guid, (int Priority, int Order)> ranking) => WithLock(async () =>
     {
@@ -331,7 +334,7 @@ public sealed class ResourceArbiter
         {
             var now = await adapter.ReadAsync(e.Id, CancellationToken.None);
             if (adapter.AreEqual(now, value)) break;
-            if (attempt == 4) throw new ActionException($"Windows non ha confermato il valore {adapter.Format(value)} (letto {adapter.Format(now)})");
+            if (attempt == 4) throw new ActionException(L.F($"Windows non ha confermato il valore {adapter.Format(value)} (letto {adapter.Format(now)})"));
             await Task.Delay(120);
         }
         e.Current = value;
@@ -344,7 +347,7 @@ public sealed class ResourceArbiter
                     d.Current = await da.ReadAsync(key.Id, CancellationToken.None);
                     await ApplyWinnerAsync(d, da);
                 }
-                catch (Exception ex) { d.Error = ex.Message; _log.Error("Motore", $"{da.DescribeResource(key.Id)}: {ex.Message}"); }
+                catch (Exception ex) { d.Error = Errors.Text(ex); _log.Error(L.T("Motore"), $"{da.DescribeResource(key.Id)}: {Errors.Text(ex)}"); }
             }
     }
 
@@ -363,13 +366,13 @@ public sealed class ResourceArbiter
             if (!adapter.AreEqual(now, restoreTo)) await ApplyVerifiedAsync(e, adapter, restoreTo);
             _entries.Remove(e.Key);
             TrySaveJournal();
-            if (cause is null) _log.Info("Ripristino", $"{adapter.DescribeResource(e.Id)} → {adapter.Format(restoreTo)}");
+            if (cause is null) _log.Info(L.T("Ripristino"), $"{adapter.DescribeResource(e.Id)} → {adapter.Format(restoreTo)}");
         }
         catch (Exception ex)
         {
-            e.Error = ex.Message;
-            var what = e.Claims.Count > 0 ? "non applicato" : "ripristino in sospeso, verrà ritentato";
-            _log.Write(ex is ResourceUnavailableException ? LogLevel.Info : LogLevel.Error, "Ripristino", $"{adapter.DescribeResource(e.Id)}: {what} ({ex.Message})");
+            e.Error = Errors.Text(ex);
+            var what = e.Claims.Count > 0 ? L.T("non applicato") : L.T("ripristino in sospeso, verrà ritentato");
+            _log.Write(ex is ResourceUnavailableException ? LogLevel.Info : LogLevel.Error, L.T("Ripristino"), $"{adapter.DescribeResource(e.Id)}: {what} ({Errors.Text(ex)})");
         }
     }
 
@@ -412,13 +415,13 @@ public sealed class ResourceArbiter
     private void TrySaveJournal()
     {
         try { SaveJournal(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Error("Registro", $"Registro di ripristino non aggiornato: {ex.Message}"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Error(L.T("Registro"), L.F($"Registro di ripristino non aggiornato: {Errors.Text(ex)}")); }
     }
 
     private void LoadJournal()
     {
         if (_journalPath is null) return;
-        var file = AtomicFile.Read<JournalFile>(_journalPath, m => _log.Warn("Recupero", m), backup: false);
+        var file = AtomicFile.Read<JournalFile>(_journalPath, m => _log.Warn(L.T("Recupero"), m), backup: false);
         if (file is null) return;
         Launched.Load(file.Launched ?? []);
         foreach (var e in file.Entries ?? [])
@@ -437,7 +440,7 @@ public sealed class ResourceArbiter
             e.Claims.Clear();
             _entries[e.Key] = e;
         }
-        if (_entries.Count > 0) _log.Warn("Recupero", $"Trovate {_entries.Count} impostazioni da verificare dopo l'ultima chiusura");
+        if (_entries.Count > 0) _log.Warn(L.T("Recupero"), L.F($"Trovate {_entries.Count} impostazioni da verificare dopo l'ultima chiusura"));
         UpdateView();
     }
 }

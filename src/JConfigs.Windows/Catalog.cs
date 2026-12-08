@@ -46,7 +46,7 @@ public static class Catalog
         {
             Name = "ROB RUN",
             Priority = 50,
-            Notes = "Esempio ricavato dallo script RobrunStretch: 1680 × 1050 stirata e mouse Razer a 800 DPI. Prima di attivarlo disinstalla l'avvio automatico dello script.",
+            Notes = L.T("Esempio ricavato dallo script RobrunStretch: 1680 × 1050 stirata e mouse Razer a 800 DPI. Prima di attivarlo disinstalla l'avvio automatico dello script."),
             Matchers = [new() { Kind = MatchKind.Name, Value = "ROB RUN.exe" }],
             OnStart =
             [
@@ -59,7 +59,7 @@ public static class Catalog
             Name = "Rainbow Six Siege",
             Priority = 70,
             WindowsOnly = true,
-            Notes = "Esempio per un gioco competitivo: solo impostazioni native di Windows. Controlla il nome dell'eseguibile con «Dai processi aperti» mentre il gioco è avviato.",
+            Notes = L.T("Esempio per un gioco competitivo: solo impostazioni native di Windows. Controlla il nome dell'eseguibile con «Dai processi aperti» mentre il gioco è avviato."),
             Matchers = [new() { Kind = MatchKind.Name, Value = "RainbowSix.exe" }, new() { Kind = MatchKind.Name, Value = "RainbowSix_Vulkan.exe" }],
             OnStart =
             [
@@ -71,7 +71,7 @@ public static class Catalog
         {
             Name = "Minecraft",
             Priority = 60,
-            Notes = "Esempio per Minecraft Java: conta il gioco (javaw.exe) avviato dal launcher, non il launcher. Se usi un altro launcher aggiungilo con «Scegli .exe» e l'opzione «Solo i processi che avvia».",
+            Notes = L.T("Esempio per Minecraft Java: conta il gioco (javaw.exe) avviato dal launcher, non il launcher. Se usi un altro launcher aggiungilo con «Scegli .exe» e l'opzione «Solo i processi che avvia»."),
             Matchers =
             [
                 new() { Kind = MatchKind.Name, Value = "MinecraftLauncher.exe", Scope = MatchScope.ChildrenOnly, ChildName = "javaw.exe" },

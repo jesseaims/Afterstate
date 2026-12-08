@@ -57,16 +57,16 @@ public partial class ActivityPage : UserControl, IPage
         var rules = _host.Engine.Status.Where(s => s.Since is not null).Select(s =>
         {
             var (text, color) = Ui.State(s.State);
-            return new RuleRow(s.Name, "  " + text.ToLowerInvariant() + (s.Focused ? ", in primo piano" : ""), s.Reason, s.Since!.Value.ToString("HH:mm"), color);
+            return new RuleRow(s.Name, "  " + text.ToLowerInvariant() + (s.Focused ? L.T(", in primo piano") : ""), s.Reason, s.Since!.Value.ToString("HH:mm"), color);
         }).ToList();
         Rules.ItemsSource = rules;
         NoRules.Visibility = rules.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         int waiting = _host.Engine.Status.Count(s => s.State == ProfileState.Waiting);
-        NoRules.Text = _host.Settings.Paused ? "Le automazioni sono sospese" : waiting > 0 ? $"Nessuna, profili in attesa della loro app: {waiting}" : "Nessuna, attiva un profilo nella pagina Profili";
+        NoRules.Text = _host.Settings.Paused ? L.T("Le automazioni sono sospese") : waiting > 0 ? L.F($"Nessuna, profili in attesa della loro app: {waiting}") : L.T("Nessuna, attiva un profilo nella pagina Profili");
 
         var resources = _host.Engine.Arbiter.Status.Select(r => new ResourceRow(r.Description,
-            r.PendingRestore ? "Ripristino in attesa: " + (r.Error ?? "verifica in corso") : $"Decide «{r.Winner}»" + (r.Waiting.Count > 0 ? ". In attesa: " + string.Join("; ", r.Waiting) : "") + (r.Error is null ? "" : ". Errore: " + r.Error),
-            r.Value, "Originale: " + r.Original)).ToList();
+            r.PendingRestore ? L.T("Ripristino in attesa: ") + (r.Error ?? L.T("verifica in corso")) : L.F($"Decide «{r.Winner}»") + (r.Waiting.Count > 0 ? L.T(". In attesa: ") + string.Join("; ", r.Waiting) : "") + (r.Error is null ? "" : L.T(". Errore: ") + r.Error),
+            r.Value, L.T("Originale: ") + r.Original)).ToList();
         Resources2.ItemsSource = resources;
         NoResources.Visibility = resources.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }

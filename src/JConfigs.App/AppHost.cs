@@ -19,6 +19,11 @@ public sealed class AppHost : IDisposable
     /// <summary>Notifica da mostrare nell'area di notifica: titolo, testo.</summary>
     public event Action<string, string>? Notification;
     public event Action? ProfilesChanged;
+    /// <summary>Un file non è stato scritto: testo da mostrare all'utente.</summary>
+    public event Action<string>? SaveFailed;
+    /// <summary>File trovati danneggiati all'avvio, da segnalare appena c'è una finestra.</summary>
+    public List<string> Damaged { get; } = [];
+    private bool _profilesPending, _settingsPending;
     /// <summary>Trovato l'eseguibile da cui leggere l'icona di un profilo.</summary>
     public event Action<Profile>? IconFound;
 
@@ -27,12 +32,18 @@ public sealed class AppHost : IDisposable
         Store = new DataStore(folder);
         Directory.CreateDirectory(folder);
         Log = new ActivityLog(Store.LogPath);
-        void Warn(string m) => Log.Warn("Archivio", m);
+        void Warn(string m) { Log.Warn(L.T("Archivio"), m); Damaged.Add(m); }
         Settings = Store.LoadSettings(Warn);
+        if (Settings.Language is null)
+        {
+            Settings.Language = L.Language;
+            SaveSettings();
+        }
+        L.Language = Settings.Language;
         Registry = Catalog.Create(() => Settings, (t, m) => Notification?.Invoke(t, m));
         bool first = !File.Exists(Store.ProfilesPath) && !File.Exists(Store.ProfilesPath + ".bak");
         Profiles = Store.LoadProfiles(Warn) ?? (first ? Catalog.Examples() : []);
-        if (first) Store.SaveProfiles(Profiles);
+        if (first || Damaged.Count > 0) Store.SaveProfiles(Profiles);
         Exchange = new ProfileExchange(Registry);
         Engine = new AutomationEngine(Registry, new ResourceArbiter(Registry, Log, Store.JournalPath), Monitor, new WindowsConditions(), Log);
         Engine.Notify += (level, title, text) =>
@@ -44,7 +55,7 @@ public sealed class AppHost : IDisposable
     /// <param name="atLogin">Avviata da Windows all'accesso: parte solo il monitoraggio dei profili che lo chiedono.</param>
     public async Task StartAsync(bool atLogin)
     {
-        Log.Info("JConfigs", "Avviata" + (Settings.Paused ? " con automazioni sospese" : ""));
+        Log.Info("JConfigs", L.T("Avviata") + (Settings.Paused ? L.T(" con automazioni sospese") : ""));
         Monitor.ProcessesChanged += Engine.RequestRefresh;
         Monitor.ForegroundChanged += Engine.RequestFocusCheck;
         await Engine.StartAsync(Profiles, Settings.Paused, atLogin);
@@ -54,7 +65,7 @@ public sealed class AppHost : IDisposable
     /// <summary>Salva e passa la nuova versione al motore. Va chiamato dal thread della UI.</summary>
     public void SaveProfiles()
     {
-        Store.SaveProfiles(Profiles);
+        WriteProfiles();
         var copy = Json.Clone(Profiles);
         _ = Task.Run(() => Engine.UpdateProfilesAsync(copy));
         ProfilesChanged?.Invoke();
@@ -79,11 +90,26 @@ public sealed class AppHost : IDisposable
     {
         if (Profiles.Find(p => p.Id == id) is not { } p || ProfileLogo.Executable(p) is not null || !ProfileLogo.Fits(p, path)) return;
         p.IconPath = path;
-        Store.SaveProfiles(Profiles);
+        WriteProfiles(quiet: true);
         IconFound?.Invoke(p);
     }
 
-    public void SaveSettings() => Store.SaveSettings(Settings);
+    public void SaveSettings() => _settingsPending = !TryWrite(Store.SettingsPath, () => Store.SaveSettings(Settings), quiet: false);
+
+    private void WriteProfiles(bool quiet = false) => _profilesPending = !TryWrite(Store.ProfilesPath, () => Store.SaveProfiles(Profiles), quiet);
+
+    /// <summary>Se il disco non collabora le modifiche restano valide in memoria e si riprova più avanti: l'utente deve saperlo.</summary>
+    private bool TryWrite(string path, Action write, bool quiet)
+    {
+        try { write(); return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            var name = Path.GetFileName(path);
+            Log.Error(L.T("Archivio"), $"{name}: {Errors.Text(ex)}");
+            if (!quiet) SaveFailed?.Invoke(L.F($"Non riesco a scrivere {name} in {Store.Folder}.\n\n{Errors.Text(ex)}\n\nLe modifiche valgono finché JConfigs resta aperta. Riproverò alla prossima modifica e all'uscita."));
+            return false;
+        }
+    }
 
     public async Task SetPausedAsync(bool paused)
     {
@@ -99,7 +125,9 @@ public sealed class AppHost : IDisposable
     public async Task StopAsync(TimeSpan timeout)
     {
         await Engine.StopAsync(timeout).ConfigureAwait(false);
-        Log.Info("JConfigs", "Chiusa");
+        if (_profilesPending) WriteProfiles(quiet: true);
+        if (_settingsPending) TryWrite(Store.SettingsPath, () => Store.SaveSettings(Settings), quiet: true);
+        Log.Info("JConfigs", L.T("Chiusa"));
     }
 
     public void Dispose() => Monitor.Dispose();
@@ -111,7 +139,7 @@ public sealed class AppHost : IDisposable
         var log = new ActivityLog(store.LogPath);
         var arbiter = new ResourceArbiter(Catalog.Create(() => new(), (_, _) => { }), log, store.JournalPath);
         int n = await arbiter.RestoreAllAsync();
-        log.Info("Ripristino", $"--restore: {n} impostazioni esaminate");
+        log.Info(L.T("Ripristino"), L.F($"--restore: {n} impostazioni esaminate"));
         return arbiter.HasPending ? 1 : 0;
     }
 }

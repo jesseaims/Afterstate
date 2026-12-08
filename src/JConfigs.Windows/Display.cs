@@ -18,7 +18,7 @@ public sealed record DisplayMode(int Width, int Height, int Hz)
             ? new(w, h, hz) : null;
     }
 
-    public string Label => $"{Width} × {Height} · {(Hz == 0 ? "Hz massimi" : Hz + " Hz")}";
+    public string Label => $"{Width} × {Height} · {(Hz == 0 ? L.T("Hz massimi") : Hz + " Hz")}";
 }
 
 public static class Displays
@@ -60,7 +60,7 @@ public static class Displays
                 if (DisplayConfigGetDeviceInfo(ref source) != 0 || DisplayConfigGetDeviceInfo(ref target) != 0 || string.IsNullOrEmpty(target.DevicePath)) continue;
                 var dm = DevMode.New();
                 bool primary = EnumDisplaySettingsEx(source.GdiName, Current, ref dm, 0) && dm is { X: 0, Y: 0 };
-                var name = string.IsNullOrWhiteSpace(target.FriendlyName) ? "Schermo integrato" : target.FriendlyName;
+                var name = string.IsNullOrWhiteSpace(target.FriendlyName) ? L.T("Schermo integrato") : target.FriendlyName;
                 list.Add(new(target.DevicePath.ToLowerInvariant(), name, source.GdiName, primary, p.SourceAdapter, p.SourceId));
             }
             return list;
@@ -71,7 +71,7 @@ public static class Displays
     public static MonitorInfo? TryFind(string id, bool fresh = false) =>
         id is "" or "primary" ? All(fresh).FirstOrDefault(m => m.Primary) : All(fresh).FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.OrdinalIgnoreCase));
 
-    public static MonitorInfo Find(string id) => TryFind(id, fresh: true) ?? throw new ResourceUnavailableException("Il monitor non è collegato o è spento");
+    public static MonitorInfo Find(string id) => TryFind(id, fresh: true) ?? throw new ResourceUnavailableException(L.T("Il monitor non è collegato o è spento"));
 
     /// <summary>Modalità dichiarate dal driver per il monitor, comprese le risoluzioni personalizzate già create.</summary>
     public static List<DisplayMode> Modes(MonitorInfo m)
@@ -90,7 +90,7 @@ public static class Displays
     private static DevMode ReadRaw(MonitorInfo m)
     {
         var dm = DevMode.New();
-        return EnumDisplaySettingsEx(m.GdiName, Current, ref dm, 0) ? dm : throw new ResourceUnavailableException($"{m.Name}: modalità corrente non leggibile");
+        return EnumDisplaySettingsEx(m.GdiName, Current, ref dm, 0) ? dm : throw new ResourceUnavailableException(L.F($"{m.Name}: modalità corrente non leggibile"));
     }
 
     public static JsonObject Read(MonitorInfo m)
@@ -135,14 +135,14 @@ public static class Displays
 
     private static string Explain(int code) => code switch
     {
-        1 => "Windows chiede un riavvio per questa modalità",
-        -1 => "il driver ha rifiutato la modalità",
-        -2 => "modalità non supportata dal monitor o dal driver",
-        _ => $"cambio modalità non riuscito (codice {code})",
+        1 => L.T("Windows chiede un riavvio per questa modalità"),
+        -1 => L.T("il driver ha rifiutato la modalità"),
+        -2 => L.T("modalità non supportata dal monitor o dal driver"),
+        _ => L.F($"cambio modalità non riuscito (codice {code})"),
     };
 
-    public const string CustomModeHelp =
-        "Usa solo le modalità dichiarate dal driver. Se la risoluzione non è in elenco, creala dal pannello della GPU (NVIDIA: Cambia risoluzione → Personalizza; AMD e Intel: Schermo → Risoluzioni personalizzate), provala lì e poi aggiorna l'elenco.";
+    public static string CustomModeHelp =>
+        L.T("Usa solo le modalità dichiarate dal driver. Se la risoluzione non è in elenco, creala dal pannello della GPU (NVIDIA: Cambia risoluzione → Personalizza; AMD e Intel: Schermo → Risoluzioni personalizzate), provala lì e poi aggiorna l'elenco.");
 
     // ---- Scala per monitor (sperimentale) --------------------------------------------
 
@@ -178,11 +178,11 @@ public static class Displays
 
     public static void ApplyScale(MonitorInfo m, int percent)
     {
-        var info = ReadScale(m) ?? throw new ActionException("La scala per monitor non è verificabile su questa versione di Windows");
-        if (!info.Available.Contains(percent)) throw new ActionException($"{m.Name}: scala {percent}% non disponibile (massimo {info.Available[^1]}% a questa risoluzione)");
+        var info = ReadScale(m) ?? throw new ActionException(L.T("La scala per monitor non è verificabile su questa versione di Windows"));
+        if (!info.Available.Contains(percent)) throw new ActionException(L.F($"{m.Name}: scala {percent}% non disponibile (massimo {info.Available[^1]}% a questa risoluzione)"));
         var set = new ScaleSet { Header = new(-4, Marshal.SizeOf<ScaleSet>(), m.Adapter, m.SourceId), Relative = Array.IndexOf(ScaleSteps, percent) - Array.IndexOf(ScaleSteps, info.Recommended) };
         int r = DisplayConfigSetDeviceInfo(ref set);
-        if (r != 0) throw new ActionException($"{m.Name}: Windows ha rifiutato la scala {percent}% (codice {r})");
+        if (r != 0) throw new ActionException(L.F($"{m.Name}: Windows ha rifiutato la scala {percent}% (codice {r})"));
     }
 
     // ---- Win32 -----------------------------------------------------------------------
@@ -272,16 +272,16 @@ public sealed class DisplayModeAdapter : IResourceAdapter
         return $"{o.Int("w")} × {o.Int("h")} · {o.Int("hz")} Hz" + (turn > 0 ? $" · {turn * 90}°" : "");
     }
 
-    public string DescribeResource(string id) => "Risoluzione " + (Displays.TryFind(id)?.Name ?? "monitor scollegato");
+    public string DescribeResource(string id) => L.T("Risoluzione ") + (Displays.TryFind(id)?.Name ?? L.T("monitor scollegato"));
     public IEnumerable<ResourceKey> Dependents(string id) => [new(DisplayScaleAdapter.KindId, id)];
 }
 
 public sealed class DisplayModeAction : ISettingHandler
 {
     public string Type => "display.mode";
-    public string Category => "Schermo";
-    public string Title => "Risoluzione e frequenza";
-    public string ShortTitle => "Risoluzione";
+    public string Category => L.T("Schermo");
+    public string Title => L.T("Risoluzione e frequenza");
+    public string ShortTitle => L.T("Risoluzione");
     public bool WindowsNative => true;
     public IEnumerable<string> Touches(JsonObject p, Profile _) => ["display.mode:" + MonitorKey(p)];
     /// <summary>«Principale» e lo stesso monitor scelto per nome sono la stessa risorsa.</summary>
@@ -290,28 +290,28 @@ public sealed class DisplayModeAction : ISettingHandler
     public bool RequiresReview => false;
     public bool Experimental => false;
 
-    public IReadOnlyList<ParamSpec> Specs { get; } =
+    public IReadOnlyList<ParamSpec> Specs =>
     [
         new("monitor", "Monitor", ParamKind.Monitor) { IsTarget = true, Required = true, Default = "primary" },
-        new("mode", "Modalità", ParamKind.DisplayMode) { Help = "Solo modalità dichiarate dal driver." },
-        new("orientation", "Orientamento", ParamKind.Choice)
+        new("mode", L.T("Modalità"), ParamKind.DisplayMode) { Help = L.T("Solo modalità dichiarate dal driver.") },
+        new("orientation", L.T("Orientamento"), ParamKind.Choice)
         {
             Default = "",
-            Choices = [new("", "Non cambiare"), new("0", "Orizzontale"), new("1", "Verticale"), new("2", "Orizzontale capovolto"), new("3", "Verticale capovolto")],
+            Choices = [new("", L.T("Non cambiare")), new("0", L.T("Orizzontale")), new("1", L.T("Verticale")), new("2", L.T("Orizzontale capovolto")), new("3", L.T("Verticale capovolto"))],
         },
-        new("scaling", "Adattamento", ParamKind.Choice)
+        new("scaling", L.T("Adattamento"), ParamKind.Choice)
         {
             Default = "default",
-            Choices = [new("default", "Decide il driver"), new("stretch", "Stira a schermo intero"), new("center", "Centra con bande nere")],
-            Help = "Le impostazioni di ridimensionamento del pannello GPU possono avere la precedenza.",
+            Choices = [new("default", L.T("Decide il driver")), new("stretch", L.T("Stira a schermo intero")), new("center", L.T("Centra con bande nere"))],
+            Help = L.T("Le impostazioni di ridimensionamento del pannello GPU possono avere la precedenza."),
         },
     ];
 
     public IEnumerable<string> ValidateExtra(JsonObject p)
     {
         var mode = p.Str("mode");
-        if (mode == "" && p.Str("orientation") == "") yield return "Scegli una modalità o un orientamento";
-        if (mode != "" && DisplayMode.Parse(mode) is null) yield return $"Modalità non valida: {mode}";
+        if (mode == "" && p.Str("orientation") == "") yield return L.T("Scegli una modalità o un orientamento");
+        if (mode != "" && DisplayMode.Parse(mode) is null) yield return L.F($"Modalità non valida: {mode}");
     }
 
     public ActionSummary Describe(JsonObject p)
@@ -319,8 +319,8 @@ public sealed class DisplayModeAction : ISettingHandler
         var parts = new List<string>();
         if (DisplayMode.Parse(p.Str("mode")) is { } m) parts.Add(m.Label);
         if (p.Str("orientation") is { Length: > 0 } o) parts.Add(Specs[2].Choices.FirstOrDefault(c => c.Value == o)?.Label ?? o);
-        if (p.Str("scaling") == "stretch") parts.Add("stirata");
-        if (p.Str("scaling") == "center") parts.Add("centrata");
+        if (p.Str("scaling") == "stretch") parts.Add(L.T("stirata"));
+        if (p.Str("scaling") == "center") parts.Add(L.T("centrata"));
         return new(MonitorLabel(p), string.Join(" · ", parts));
     }
 
@@ -328,8 +328,8 @@ public sealed class DisplayModeAction : ISettingHandler
     {
         var id = p.Str("monitor");
         var found = Displays.TryFind(id);
-        if (id == "primary") return "Monitor principale" + (found is null ? "" : $" ({found.Name})");
-        return found?.Name ?? (p.Str("monitorLabel") is { Length: > 0 } l ? l + " (non collegato)" : "Monitor non collegato");
+        if (id == "primary") return L.T("Monitor principale") + (found is null ? "" : $" ({found.Name})");
+        return found?.Name ?? (p.Str("monitorLabel") is { Length: > 0 } l ? l + L.T(" (non collegato)") : L.T("Monitor non collegato"));
     }
 
     public Task<IReadOnlyList<ResourceTarget>> ResolveAsync(JsonObject p, ActionContext ctx, CancellationToken ct)
@@ -345,9 +345,9 @@ public sealed class DisplayModeAction : ISettingHandler
         if (DisplayMode.Parse(p.Str("mode")) is { } want)
         {
             var same = Displays.Modes(m).Where(x => x.Width == want.Width && x.Height == want.Height).ToList();
-            if (same.Count == 0) throw new ActionException($"{m.Name} non offre {want.Width} × {want.Height}. {Displays.CustomModeHelp}");
+            if (same.Count == 0) throw new ActionException(L.F($"{m.Name} non offre {want.Width} × {want.Height}. {Displays.CustomModeHelp}"));
             if (want.Hz != 0 && !same.Exists(x => Math.Abs(x.Hz - want.Hz) <= 1))
-                throw new ActionException($"{m.Name} non offre {want.Hz} Hz a {want.Width} × {want.Height} (disponibili: {string.Join(", ", same.Select(x => x.Hz))})");
+                throw new ActionException(L.F($"{m.Name} non offre {want.Hz} Hz a {want.Width} × {want.Height} (disponibili: {string.Join(", ", same.Select(x => x.Hz))})"));
             (w, h, hz) = (want.Width, want.Height, want.Hz == 0 ? same.Max(x => x.Hz) : same.MinBy(x => Math.Abs(x.Hz - want.Hz))!.Hz);
         }
         if (turn % 2 == 1) (w, h) = (h, w);
@@ -364,31 +364,31 @@ public sealed class DisplayScaleAdapter : IResourceAdapter
 
     public Task<JsonNode> ReadAsync(string id, CancellationToken ct)
     {
-        var info = Displays.ReadScale(Displays.Find(id)) ?? throw new ActionException("La scala per monitor non è verificabile su questa versione di Windows");
+        var info = Displays.ReadScale(Displays.Find(id)) ?? throw new ActionException(L.T("La scala per monitor non è verificabile su questa versione di Windows"));
         return Task.FromResult<JsonNode>(JsonValue.Create(info.Current));
     }
 
     public Task ApplyAsync(string id, JsonNode value, CancellationToken ct) { Displays.ApplyScale(Displays.Find(id), int.Parse(value.ToString())); return Task.CompletedTask; }
     public bool AreEqual(JsonNode a, JsonNode b) => a.ToString() == b.ToString();
     public string Format(JsonNode value) => value + "%";
-    public string DescribeResource(string id) => "Scala " + (Displays.TryFind(id)?.Name ?? "monitor scollegato");
+    public string DescribeResource(string id) => L.T("Scala ") + (Displays.TryFind(id)?.Name ?? L.T("monitor scollegato"));
 }
 
 public sealed class DisplayScaleAction(Func<bool> enabled) : ISettingHandler
 {
     public string Type => "display.scale";
-    public string Category => "Schermo";
-    public string Title => "Scala dello schermo di Windows";
-    public string ShortTitle => "Scala";
+    public string Category => L.T("Schermo");
+    public string Title => L.T("Scala dello schermo di Windows");
+    public string ShortTitle => L.T("Scala");
     public IEnumerable<string> Touches(JsonObject p, Profile _) => ["display.scale:" + DisplayModeAction.MonitorKey(p)];
-    public string Help => "Ingrandisce testo e finestre su un monitor. Non riguarda il mouse. Usa un metodo non documentato di Windows: va abilitato nelle Impostazioni.";
+    public string Help => L.T("Ingrandisce testo e finestre su un monitor. Non riguarda il mouse. Usa un metodo non documentato di Windows: va abilitato nelle Impostazioni.");
     public bool RequiresReview => false;
     public bool Experimental => true;
 
-    public IReadOnlyList<ParamSpec> Specs { get; } =
+    public IReadOnlyList<ParamSpec> Specs =>
     [
         new("monitor", "Monitor", ParamKind.Monitor) { IsTarget = true, Required = true, Default = "primary" },
-        new("scale", "Scala", ParamKind.Choice) { Required = true, Default = "100", Choices = [.. new[] { 100, 125, 150, 175, 200, 225, 250, 300, 350 }.Select(x => new ParamChoice(x.ToString(), x + "%"))] },
+        new("scale", L.T("Scala"), ParamKind.Choice) { Required = true, Default = "100", Choices = [.. new[] { 100, 125, 150, 175, 200, 225, 250, 300, 350 }.Select(x => new ParamChoice(x.ToString(), x + "%"))] },
     ];
 
     public IEnumerable<string> ValidateExtra(JsonObject p) => [];
@@ -396,9 +396,9 @@ public sealed class DisplayScaleAction(Func<bool> enabled) : ISettingHandler
 
     public Task<IReadOnlyList<ResourceTarget>> ResolveAsync(JsonObject p, ActionContext ctx, CancellationToken ct)
     {
-        if (!enabled()) throw new ActionException("La scala per monitor è sperimentale: abilitala in Impostazioni");
+        if (!enabled()) throw new ActionException(L.T("La scala per monitor è sperimentale: abilitala in Impostazioni"));
         var m = Displays.Find(p.Str("monitor"));
-        if (Displays.ReadScale(m) is null) throw new ActionException("La scala per monitor non è verificabile su questa versione di Windows");
+        if (Displays.ReadScale(m) is null) throw new ActionException(L.T("La scala per monitor non è verificabile su questa versione di Windows"));
         return Task.FromResult<IReadOnlyList<ResourceTarget>>([new(new(DisplayScaleAdapter.KindId, m.Id), JsonValue.Create(p.Int("scale")))]);
     }
 }

@@ -57,7 +57,7 @@ public class WindowsTests(ITestOutputHelper output) : IDisposable
         var first = Run("--exit-after 60000");
         await Until(() => rig.Mode.Values["m1"] == "1680");
         var second = Run();
-        await Until(() => engine.Status[0].Reason.Contains("altre 1"));
+        await Until(() => engine.Status[0].Reason.Contains("un'altra"));
         first.Kill();
         await Task.Delay(500);
         Assert.Equal("1680", rig.Mode.Values["m1"]);

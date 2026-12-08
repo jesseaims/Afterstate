@@ -16,7 +16,7 @@ public sealed class ProfileRow : Observable
     public string StateText { get; private set; } = "";
     public Brush Color { get; private set; } = Brushes.Gray;
     public string Reason { get; private set; } = "";
-    public string Info => StateText + (Profile.AllActions().Count() is var n && n == 1 ? "  ·  1 azione" : $"  ·  {n} azioni");
+    public string Info => StateText + (Profile.AllActions().Count() is var n && n == 1 ? L.T("  ·  1 azione") : L.F($"  ·  {n} azioni"));
 
     public ProfileRow(Profile p) => Profile = p;
 
@@ -39,8 +39,8 @@ public sealed class ProfileRow : Observable
 public sealed class MatcherRow(ProcessMatcher m, Profile profile, Action changed) : Observable
 {
     public ProcessMatcher Matcher => m;
-    public string[] Kinds { get; } = ["Percorso completo", "Nome"];
-    public string[] Scopes { get; } = ["Questa applicazione", "Solo i processi che avvia", "App e processi che avvia"];
+    public string[] Kinds { get; } = [L.T("Percorso completo"), L.T("Nome")];
+    public string[] Scopes { get; } = [L.T("Questa applicazione"), L.T("Solo i processi che avvia"), L.T("App e processi che avvia")];
 
     public int Kind
     {
@@ -66,9 +66,9 @@ public sealed class MatcherRow(ProcessMatcher m, Profile profile, Action changed
     public bool HasChild => m.Scope != MatchScope.ProcessOnly;
 
     public string Warning =>
-        m.Value.Trim().Length == 0 ? "Indica un eseguibile" :
-        m.Kind == MatchKind.FullPath && !File.Exists(m.Value.Trim()) ? "Il file non esiste in questa posizione. Scegli di nuovo l'.exe oppure passa a «Nome»." :
-        m.Kind == MatchKind.Name && ProcessTracker.SameName(m.Value, "javaw") && m.Scope == MatchScope.ProcessOnly ? "Corrisponde a qualunque programma Java. Meglio indicare il launcher e «Solo i processi che avvia»." : "";
+        m.Value.Trim().Length == 0 ? L.T("Indica un eseguibile") :
+        m.Kind == MatchKind.FullPath && ProfileLogo.Local(m.Value.Trim()) && !File.Exists(m.Value.Trim()) ? L.T("Il file non esiste in questa posizione. Scegli di nuovo l'.exe oppure passa a «Nome».") :
+        m.Kind == MatchKind.Name && ProcessTracker.SameName(m.Value, "javaw") && m.Scope == MatchScope.ProcessOnly ? L.T("Corrisponde a qualunque programma Java. Meglio indicare il launcher e «Solo i processi che avvia».") : "";
 
     private void Commit()
     {
@@ -122,24 +122,24 @@ public sealed class ActionRow(ActionItem a, ProfileEvent ev, ProfilesPage page) 
     public double Back => a.Restore switch { RestoreMode.Previous => 1, RestoreMode.Explicit => 0.5, _ => 0 };
     /// <summary>Programmi e file aperti non si annullano.</summary>
     public bool Stays => ev == ProfileEvent.Start && a.Type is "app.launch" or "system.run" or "system.open";
-    public string RestoreName => ev == ProfileEvent.Focus ? "Ripristina all'uscita" : "Ripristina alla chiusura";
-    public string RestoreText => a.Restore switch { RestoreMode.Keep => "Resta così", RestoreMode.Explicit => "Torna a " + RestoreValue.Split(" · ")[0], _ => "Torna com'era" };
-    public string RestoreTip => RestoreName + (a.Restore switch { RestoreMode.Keep => ": spento, il nuovo valore resta", RestoreMode.Explicit => ": torna a " + RestoreValue, _ => ": torna al valore precedente" });
+    public string RestoreName => ev == ProfileEvent.Focus ? L.T("Ripristina all'uscita") : L.T("Ripristina alla chiusura");
+    public string RestoreText => a.Restore switch { RestoreMode.Keep => L.T("Resta così"), RestoreMode.Explicit => L.T("Torna a ") + RestoreValue.Split(" · ")[0], _ => L.T("Torna com'era") };
+    public string RestoreTip => RestoreName + (a.Restore switch { RestoreMode.Keep => L.T(": spento, il nuovo valore resta"), RestoreMode.Explicit => L.T(": torna a ") + RestoreValue, _ => L.T(": torna al valore precedente") });
 
     public string RestoreValue => a.RestoreParams is not null && Handler is { } h ? h.Describe(ActionRegistry.MergeRestore(h, a)).Value : "";
 
     public string Conflict => string.Join(". ", _registry.Conflicts(page.ProfilesWithDraft(), page.Draft!, a).Select(c =>
-        $"Anche «{c.Other.Name}» (priorità {c.Priority}) agisce qui: " + (c.OtherWins ? "se sono aperti insieme ha la precedenza" : "se sono aperti insieme la precedenza è di questo profilo")));
+        L.F($"Anche «{c.Other.Name}» (priorità {c.Priority}) agisce qui: ") + (c.OtherWins ? L.T("se sono aperti insieme ha la precedenza") : L.T("se sono aperti insieme la precedenza è di questo profilo"))));
 
     public string Extra
     {
         get
         {
             var parts = new List<string>();
-            if (a.DelayMs > 0) parts.Add($"dopo {a.DelayMs / 1000.0:0.#} s");
-            if (a.Priority is { } n) parts.Add($"priorità {n}");
-            foreach (var c in a.Conditions) parts.Add("solo se " + ConditionText(c));
-            if (a.ContinueOnError) parts.Add("prosegue in caso di errore");
+            if (a.DelayMs > 0) parts.Add(L.F($"dopo {a.DelayMs / 1000.0:0.#} s"));
+            if (a.Priority is { } n) parts.Add(L.F($"priorità {n}"));
+            foreach (var c in a.Conditions) parts.Add(L.T("solo se ") + ConditionText(c));
+            if (a.ContinueOnError) parts.Add(L.T("prosegue in caso di errore"));
             return string.Join(" · ", parts);
         }
     }
@@ -166,9 +166,9 @@ public sealed class ActionRow(ActionItem a, ProfileEvent ev, ProfilesPage page) 
         var what = c.Label.Length > 0 ? c.Label : c.Target;
         return c.Type switch
         {
-            ConditionType.MonitorConnected => $"{what} {(c.Negate ? "non è" : "è")} collegato",
-            ConditionType.AudioDeviceAvailable => $"{what} {(c.Negate ? "non è" : "è")} disponibile",
-            _ => $"{what} {(c.Negate ? "non è" : "è")} in esecuzione",
+            ConditionType.MonitorConnected => L.F($"{what} {(c.Negate ? L.T("non è") : L.T("è"))} collegato"),
+            ConditionType.AudioDeviceAvailable => L.F($"{what} {(c.Negate ? L.T("non è") : L.T("è"))} disponibile"),
+            _ => L.F($"{what} {(c.Negate ? L.T("non è") : L.T("è"))} in esecuzione"),
         };
     }
 }

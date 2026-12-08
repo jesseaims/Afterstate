@@ -79,6 +79,88 @@ public class ImportStorageTests : IDisposable
         Assert.NotEmpty(warnings);
     }
 
+    private string[] Kept() => [.. Directory.GetFiles(_r.Folder, "*.corrotto").Select(File.ReadAllText).Order()];
+
+    [Fact]
+    public void Recovered_backup_takes_the_place_of_the_damaged_file()
+    {
+        var store = new DataStore(_r.Folder);
+        store.SaveProfiles([new Profile { Name = "Primo" }]);
+        store.SaveProfiles([new Profile { Name = "Secondo" }]);
+        File.WriteAllText(store.ProfilesPath, "rotto");
+        store.LoadProfiles();
+        var again = new List<string>();
+        Assert.Equal("Primo", Assert.Single(store.LoadProfiles(again.Add)!).Name);
+        Assert.Empty(again); // avvisa una volta sola
+        Assert.Equal(["rotto"], Kept());
+    }
+
+    [Fact]
+    public void Both_damaged_files_are_kept()
+    {
+        var store = new DataStore(_r.Folder);
+        File.WriteAllText(store.ProfilesPath, "rotto A");
+        File.WriteAllText(store.ProfilesPath + ".bak", "rotto B");
+        Assert.Null(store.LoadProfiles());
+        Assert.Equal(["rotto A", "rotto B"], Kept());
+    }
+
+    [Theory, InlineData("{}"), InlineData(""), InlineData("""{"version":1}"""), InlineData("""{"profiles":[{"onStart":[{"params":{"a":1,"a":2}}]}]}"""), InlineData("\0\0\0\0")]
+    public void Incomplete_file_is_not_an_empty_list(string content)
+    {
+        var store = new DataStore(_r.Folder);
+        store.SaveProfiles([new Profile { Name = "Primo" }]);
+        File.Move(store.ProfilesPath, store.ProfilesPath + ".bak");
+        File.WriteAllText(store.ProfilesPath, content);
+        Assert.Equal("Primo", Assert.Single(store.LoadProfiles()!).Name);
+    }
+
+    [Fact]
+    public void Interrupted_replace_keeps_the_previous_version()
+    {
+        var store = new DataStore(_r.Folder);
+        store.SaveProfiles([new Profile { Name = "Primo" }]);
+        File.WriteAllText(store.ProfilesPath + ".tmp", "{\"prof"); // spento mentre scriveva
+        Assert.Equal("Primo", Assert.Single(store.LoadProfiles()!).Name);
+        store.SaveProfiles([new Profile { Name = "Secondo" }]);
+        File.Delete(store.ProfilesPath); // spento fra la copia di riserva e la sostituzione
+        Assert.Equal("Primo", Assert.Single(store.LoadProfiles()!).Name);
+    }
+
+    [Fact]
+    public void Repeated_ids_are_made_unique()
+    {
+        var store = new DataStore(_r.Folder);
+        var p = new Profile { Name = "A" };
+        store.SaveProfiles([p, Json.Clone(p)]);
+        var list = store.LoadProfiles()!;
+        Assert.Equal(p.Id, list[0].Id);
+        Assert.NotEqual(p.Id, list[1].Id);
+    }
+
+    [Fact]
+    public void A_repeated_key_is_an_import_error() =>
+        Assert.Throws<ImportException>(() => Exchange.Import(Wrap("""{"name":"A","onStart":[{"type":"cmd","params":{"name":"buono","name":"altro"}}]}""")));
+
+    [Fact]
+    public void Review_shows_hidden_characters_on_one_line()
+    {
+        var line = Assert.Single(_r.Registry.ReviewLines(Cmd("buono.exe\r\n    Nome: \u202Efinto\t")));
+        Assert.Equal("Nome: buono.exe⏎    Nome: □finto□", line);
+    }
+
+    [Fact]
+    public void File_errors_are_explained()
+    {
+        var path = Path.Combine(_r.Folder, "x.json");
+        using (new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
+            Assert.Contains("in uso", Errors.Text(Assert.ThrowsAny<IOException>(() => Exchange.ImportFile(path))));
+        Assert.Contains("non esiste", Errors.Text(Assert.ThrowsAny<IOException>(() => Exchange.ImportFile(path + "x"))));
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        Assert.Contains("Accesso negato", Errors.Text(Assert.Throws<UnauthorizedAccessException>(() => File.WriteAllText(path, ""))));
+        File.SetAttributes(path, FileAttributes.Normal);
+    }
+
     [Fact]
     public void Log_is_bounded_on_disk_and_in_memory()
     {

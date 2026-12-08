@@ -46,7 +46,7 @@ public partial class ProfilesPage : UserControl, IPage
     {
         _host = host;
         InitializeComponent();
-        RunningBox.ItemsSource = new[] { "Applica tutte le azioni", "Applica solo le impostazioni", "Ignora fino al prossimo avvio" };
+        RunningBox.ItemsSource = new[] { L.T("Applica tutte le azioni"), L.T("Applica solo le impostazioni"), L.T("Ignora fino al prossimo avvio") };
         Show(host.Profiles.FirstOrDefault());
         List.PreviewMouseLeftButtonUp += (_, e) =>
         {
@@ -72,7 +72,7 @@ public partial class ProfilesPage : UserControl, IPage
         List.SelectedItem = rows.Find(r => r.Profile.Id == _stored?.Id);
         if (List.SelectedItem is not null) List.ScrollIntoView(List.SelectedItem);
         _filling = false;
-        EmptyList.Text = q.Length > 0 ? "Nessun profilo corrisponde alla ricerca" : "Non ci sono profili";
+        EmptyList.Text = q.Length > 0 ? L.T("Nessun profilo corrisponde alla ricerca") : L.T("Non ci sono profili");
         EmptyList.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Refresh();
     }
@@ -91,24 +91,24 @@ public partial class ProfilesPage : UserControl, IPage
         ShowDesk();
         bool idle = sel.State == ProfileState.Idle;
         MonitorButton.Visibility = sel.State is ProfileState.Disabled or ProfileState.NeedsReview or ProfileState.Paused ? Visibility.Collapsed : Visibility.Visible;
-        MonitorButton.Content = idle ? "Monitora ora" : "Interrompi";
-        AutomationProperties.SetName(MonitorButton, idle ? "Monitora ora" : "Interrompi monitoraggio");
+        MonitorButton.Content = idle ? L.T("Monitora ora") : L.T("Interrompi");
+        AutomationProperties.SetName(MonitorButton, idle ? L.T("Monitora ora") : L.T("Interrompi monitoraggio"));
         MonitorButton.Style = idle ? Ui.Style("Primary") : (Style)FindResource(typeof(Button));
-        MonitorButton.ToolTip = idle ? "Inizia a cercare questa app, solo per la sessione corrente" : "Interrompe il monitoraggio per la sessione corrente. Se il profilo è applicato, ripristina i valori";
+        MonitorButton.ToolTip = idle ? L.T("Inizia a cercare questa app, solo per la sessione corrente") : L.T("Interrompe il monitoraggio per la sessione corrente. Se il profilo è applicato, ripristina i valori");
         ShowLoginHint();
     }
 
     private void ShowLoginHint()
     {
         bool global = Autostart.IsEnabled;
-        LoginHint.Text = !global ? "Non partirà da solo: in Impostazioni «Avvia JConfigs con Windows» è spento"
-            : LoginSwitch.IsChecked != true ? "Dopo l'accesso resta fermo finché non premi «Monitora ora»"
-            : EnabledSwitch.IsChecked != true ? "Non partirà finché «Profilo abilitato» è spento"
-            : "Dopo l'accesso cerca l'app, le azioni partono solo quando la trova";
+        LoginHint.Text = !global ? L.T("Non partirà da solo: in Impostazioni «Avvia JConfigs con Windows» è spento.")
+            : LoginSwitch.IsChecked != true ? L.T("Dopo l'accesso resta fermo finché non premi «Monitora ora»")
+            : EnabledSwitch.IsChecked != true ? L.T("Non partirà finché «Profilo abilitato» è spento")
+            : L.T("Dopo l'accesso cerca l'app, le azioni partono solo quando la trova");
         LoginHint.Foreground = Ui.Brush(!global && LoginSwitch.IsChecked == true ? "Amber" : "Muted");
         // Un collegamento non ha Visibility: si toglie dal testo quando non serve.
         LoginSettings.Inlines.Clear();
-        if (!global) LoginSettings.Inlines.Add("Apri Impostazioni");
+        if (!global) LoginSettings.Inlines.Add(L.T("Apri Impostazioni"));
         LoginSettings.Focusable = !global;
     }
 
@@ -228,6 +228,8 @@ public partial class ProfilesPage : UserControl, IPage
         UpdateBar();
     }
 
+    public void Open(Guid? id) { if (_host.Profiles.Find(p => p.Id == id) is { } p) Show(p); }
+
     /// <summary>Qualcosa nella bozza è cambiato: aggiorna testi e barra senza ricreare le righe aperte.</summary>
     public void Touched()
     {
@@ -259,12 +261,12 @@ public partial class ProfilesPage : UserControl, IPage
     private bool Save()
     {
         if (Draft is not { } d || _stored is null) return true;
-        if (_open?.Editor?.Error is { Length: > 0 } unfinished) { Ui.Info(Window, "Controlla l'azione aperta", unfinished); return false; }
+        if (_open?.Editor?.Error is { Length: > 0 } unfinished) { Ui.Info(Window, L.T("Controlla l'azione aperta"), unfinished); return false; }
         var next = Json.Clone(d);
         ProfileExchange.Normalize(next);
         if (next.Enabled && Registry.Validate(next) is { Count: > 0 } errors)
         {
-            Ui.Info(Window, "Il profilo non è completo", "Correggi questi punti oppure spegni «Profilo abilitato» per salvarlo com'è.\n\n" + string.Join("\n", errors.Select(x => "• " + x)));
+            Ui.Info(Window, L.T("Il profilo non è completo"), L.T("Correggi questi punti oppure spegni «Profilo abilitato» per salvarlo com'è.\n\n") + string.Join("\n", errors.Select(x => "• " + x)));
             return false;
         }
         _host.Profiles[_host.Profiles.FindIndex(p => p.Id == next.Id)] = next;
@@ -318,19 +320,19 @@ public partial class ProfilesPage : UserControl, IPage
     }
 
     private void OnLogo(object sender, RoutedEventArgs e) => Ui.Menu(LogoButton,
-        ("Scegli un'immagine…", "\uE91B", () => PickLogo("Immagini|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.tif;*.tiff;*.webp")),
-        ("Usa l'icona di un altro programma…", "\uE7AC", () => PickLogo("Applicazioni|*.exe")),
+        (L.T("Scegli un'immagine…"), "\uE91B", () => PickLogo(L.T("Immagini|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.tif;*.tiff;*.webp"))),
+        (L.T("Usa l'icona di un altro programma…"), "\uE7AC", () => PickLogo(L.T("Applicazioni|*.exe"))),
         ("", "", null),
-        ("Torna all'icona dell'app", "\uE7A7", Draft?.Logo.Length > 0 ? () => SetLogo("") : null));
+        (L.T("Torna all'icona dell'app"), "\uE7A7", Draft?.Logo.Length > 0 ? () => SetLogo("") : null));
 
     private async void PickLogo(string filter)
     {
         var d = Draft;
-        var dialog = new OpenFileDialog { Filter = filter, Title = "Logo del profilo" };
+        var dialog = new OpenFileDialog { Filter = filter, Title = L.T("Logo del profilo") };
         if (d is null || dialog.ShowDialog(Window) != true) return;
         var logo = await Task.Run(() => AppIcons.Import(dialog.FileName));
         if (Draft != d) return;
-        if (logo is null) Ui.Info(Window, "Logo non utilizzabile", $"Non riesco a leggere un'immagine da «{Path.GetFileName(dialog.FileName)}». Prova con un file PNG o JPG.");
+        if (logo is null) Ui.Info(Window, L.T("Logo non utilizzabile"), L.F($"Non riesco a leggere un'immagine da «{Path.GetFileName(dialog.FileName)}». Prova con un file PNG o JPG."));
         else SetLogo(logo);
     }
 
@@ -355,7 +357,7 @@ public partial class ProfilesPage : UserControl, IPage
         var shown = Headline.Select(t => live.Find(a => a.Type == t)).OfType<ActionItem>().Select(a => new ActionRow(a, ProfileEvent.Start, this)).Where(x => x.Value.Length > 0).Take(3).ToList();
         FigureList.ItemsSource = shown.Select(x => new Figure(x.Value, x.Title + (x.ValueRest.Length > 0 ? ", " + x.ValueRest : ""))).ToList();
         int more = live.Count - shown.Count;
-        FigureMore.Text = live.Count == 0 ? "Nessuna azione attiva all'avvio" : more == 0 ? "" : shown.Count == 0 ? (more == 1 ? "1 azione all'avvio" : $"{more} azioni all'avvio") : more == 1 ? "e un'altra azione" : $"e altre {more} azioni";
+        FigureMore.Text = live.Count == 0 ? L.T("Nessuna azione attiva all'avvio") : more == 0 ? "" : shown.Count == 0 ? (more == 1 ? L.T("1 azione all'avvio") : L.F($"{more} azioni all'avvio")) : more == 1 ? L.T("e un'altra azione") : L.F($"e altre {more} azioni");
 
         var screen = live.Find(a => a.Type == "display.mode");
         var sound = live.Find(a => a.Type is "audio.output" or "audio.app" && (a.Params.OptInt("volume") is not null || a.Params.OptBool("mute") is not null));
@@ -381,11 +383,11 @@ public partial class ProfilesPage : UserControl, IPage
         var d = Draft!;
         ShowLogo();
         var names = d.Matchers.Select(m => Path.GetFileName(m.Value.Trim())).Where(n => n.Length > 0).ToList();
-        AppSummary.Text = "  ·  " + (names.Count == 0 ? "nessun eseguibile" : names[0] + (names.Count == 2 ? " e un altro" : names.Count > 2 ? $" e altri {names.Count - 1}" : "")) + $"  ·  priorità {d.Priority}";
+        AppSummary.Text = "  ·  " + (names.Count == 0 ? L.T("nessun eseguibile") : names[0] + (names.Count == 2 ? L.T(" e un altro") : names.Count > 2 ? L.F($" e altri {names.Count - 1}") : "")) + L.F($"  ·  priorità {d.Priority}");
         bool sameApp = names.Exists(n => Path.GetFileNameWithoutExtension(n).Equals("ROB RUN", StringComparison.OrdinalIgnoreCase));
         ScriptNotice.Visibility = sameApp && (LegacyScript.IsRunning || LegacyScript.IsInstalled) ? Visibility.Visible : Visibility.Collapsed;
-        ScriptText.Text = "Lo script RobrunStretch è ancora " + (LegacyScript.IsRunning ? "in esecuzione" : "impostato per partire con Windows") +
-            " e cambia le stesse impostazioni. Prima di abilitare questo profilo apri la cartella dello script ed esegui «Disinstalla avvio automatico.bat».";
+        ScriptText.Text = L.T("Lo script RobrunStretch è ancora ") + (LegacyScript.IsRunning ? L.T("in esecuzione") : L.T("impostato per partire con Windows")) +
+            L.T(" e cambia le stesse impostazioni. Prima di abilitare questo profilo apri la cartella dello script ed esegui «Disinstalla avvio automatico.bat».");
     }
 
     private ProfileEvent[] TabEvents => TabExit.IsChecked == true ? [ProfileEvent.Exit] : TabFocus.IsChecked == true ? [ProfileEvent.Focus, ProfileEvent.Blur] : [ProfileEvent.Start];
@@ -399,10 +401,10 @@ public partial class ProfilesPage : UserControl, IPage
         {
             var (name, hint) = e switch
             {
-                ProfileEvent.Start => ("Azioni", "Partono in ordine quando si apre la prima istanza"),
-                ProfileEvent.Exit => ("Azioni aggiuntive", "Partono dopo i ripristini, quando si chiude l'ultima istanza"),
-                ProfileEvent.Focus => ("Entrata in primo piano", "Opzionale, vale solo mentre la finestra dell'app è in primo piano"),
-                _ => ("Uscita dal primo piano", "Opzionale, quando passi a un'altra finestra anche se l'app resta aperta"),
+                ProfileEvent.Start => (L.T("Azioni"), L.T("Partono in ordine quando si apre la prima istanza")),
+                ProfileEvent.Exit => (L.T("Azioni aggiuntive"), L.T("Partono dopo i ripristini, quando si chiude l'ultima istanza")),
+                ProfileEvent.Focus => (L.T("Entrata in primo piano"), L.T("Opzionale, vale solo mentre la finestra dell'app è in primo piano")),
+                _ => (L.T("Uscita dal primo piano"), L.T("Opzionale, quando passi a un'altra finestra anche se l'app resta aperta")),
             };
             return new(e, name, hint, [.. d.ActionsFor(e).Select(a => new ActionRow(a, e, this))]);
         }
@@ -419,15 +421,15 @@ public partial class ProfilesPage : UserControl, IPage
         TabStart.Tag = d.OnStart.Count.ToString();
         TabExit.Tag = d.OnExit.Count.ToString();
         TabFocus.Tag = (d.OnFocus.Count + d.OnBlur.Count).ToString();
-        foreach (var t in new[] { TabStart, TabExit, TabFocus }) AutomationProperties.SetHelpText(t, $"Azioni: {t.Tag}");
+        foreach (var t in new[] { TabStart, TabExit, TabFocus }) AutomationProperties.SetHelpText(t, L.F($"Azioni: {t.Tag}"));
         RestorePanel.Visibility = TabExit.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (TabExit.IsChecked != true) return;
         var rows = d.OnStart.Where(a => a.Enabled && a.Restore != RestoreMode.Keep && Registry.Find(a.Type) is ISettingHandler && Registry.Blocked(d, a) is null)
             .Select(a => new ActionRow(a, ProfileEvent.Start, this))
-            .Select(r => new RestoreRow(r.Title, r.DevicePart, r.Item.Restore == RestoreMode.Explicit ? " → " + r.RestoreValue : " → valore precedente", r.Item)).ToList();
+            .Select(r => new RestoreRow(r.Title, r.DevicePart, r.Item.Restore == RestoreMode.Explicit ? " → " + r.RestoreValue : L.T(" → valore precedente"), r.Item)).ToList();
         Restores.ItemsSource = rows;
-        RestoreHint.Text = rows.Count > 0 ? "Già compresi nelle azioni di «All'avvio»: non serve aggiungerli. Premi una riga per modificarla."
-            : "Nessuno. Per averne uno, premi la linea accanto a un'azione di «All'avvio» finché torna giù.";
+        RestoreHint.Text = rows.Count > 0 ? L.T("Già compresi nelle azioni di «All'avvio»: non serve aggiungerli. Premi una riga per modificarla.")
+            : L.T("Nessuno. Per averne uno, premi la linea accanto a un'azione di «All'avvio» finché torna giù.");
     }
 
     private void OnTab(object sender, RoutedEventArgs e)
@@ -483,8 +485,8 @@ public partial class ProfilesPage : UserControl, IPage
         Dispatcher.BeginInvoke(() =>
         {
             if (Draft != d || (d.NeedsReview && !Review())) return;
-            if (script && !Ui.Confirm(Window, "Lo script ROB RUN è ancora attivo",
-                "JConfigs e lo script cambierebbero insieme risoluzione e DPI, con risultati imprevedibili alla chiusura del gioco. Conviene prima eseguire «Disinstalla avvio automatico.bat» nella cartella dello script.", "Abilita comunque")) return;
+            if (script && !Ui.Confirm(Window, L.T("Lo script ROB RUN è ancora attivo"),
+                L.T("JConfigs e lo script cambierebbero insieme risoluzione e DPI, con risultati imprevedibili alla chiusura del gioco. Conviene prima eseguire «Disinstalla avvio automatico.bat» nella cartella dello script."), L.T("Abilita comunque"))) return;
             SetSwitch(true);
             Enable(true);
         });
@@ -510,7 +512,7 @@ public partial class ProfilesPage : UserControl, IPage
         {
             SetSwitch(false);
             // Differito come sopra.
-            Dispatcher.BeginInvoke(() => Ui.Info(Window, "Il profilo non è completo", "Correggi questi punti per abilitarlo.\n\n" + string.Join("\n", errors.Select(x => "• " + x))));
+            Dispatcher.BeginInvoke(() => Ui.Info(Window, L.T("Il profilo non è completo"), L.T("Correggi questi punti per abilitarlo.\n\n") + string.Join("\n", errors.Select(x => "• " + x))));
             return;
         }
         d.Enabled = on;
@@ -539,16 +541,16 @@ public partial class ProfilesPage : UserControl, IPage
     // ---- Comandi sul profilo -----------------------------------------------------------
 
     private void OnAddApp(object sender, RoutedEventArgs e) => Ui.Menu(AddButton,
-        ("Scegli un file .exe…", "", () => { if (CanLeave() && PickExe() is { } m) AddProfile(m); }),
-        ("Dai processi aperti…", "", () => { if (CanLeave() && PickProcess() is { } m) AddProfile(m); }),
-        ("Scrivi il nome dell'eseguibile", "", () => { if (CanLeave()) AddProfile(new() { Kind = MatchKind.Name }); }),
+        (L.T("Scegli un file .exe…"), "", () => { if (CanLeave() && PickExe() is { } m) AddProfile(m); }),
+        (L.T("Dai processi aperti…"), "", () => { if (CanLeave() && PickProcess() is { } m) AddProfile(m); }),
+        (L.T("Scrivi il nome dell'eseguibile"), "", () => { if (CanLeave()) AddProfile(new() { Kind = MatchKind.Name }); }),
         ("", "", null),
-        ("Importa profilo…", "", () => { if (CanLeave()) Import(); }));
+        (L.T("Importa profilo…"), "", () => { if (CanLeave()) Import(); }));
 
     private void AddProfile(ProcessMatcher m)
     {
         var name = Path.GetFileNameWithoutExtension(m.Value);
-        Add(new Profile { Name = name.Length > 0 ? name : "Nuova applicazione", Matchers = [m] }, _host.Profiles.Count, openApp: name.Length == 0);
+        Add(new Profile { Name = name.Length > 0 ? name : L.T("Nuova applicazione"), Matchers = [m] }, _host.Profiles.Count, openApp: name.Length == 0);
     }
 
     private void Add(Profile p, int index, bool openApp = false)
@@ -566,17 +568,17 @@ public partial class ProfilesPage : UserControl, IPage
         if (_stored is not { } p) return;
         int i = _host.Profiles.IndexOf(p);
         Ui.Menu(MoreButton,
-            ("Duplica", "", () => { if (CanLeave()) Add(ProfileExchange.Duplicate(_stored!, _stored!.Name + " (copia)"), i + 1); }),
-            ("Esporta…", "", () => { if (CanLeave()) Export(); }),
-            ("Sposta più in alto nell'elenco", "", i > 0 ? () => MoveProfile(-1) : null),
-            ("Sposta più in basso nell'elenco", "", i < _host.Profiles.Count - 1 ? () => MoveProfile(1) : null),
+            (L.T("Duplica"), "", () => { if (CanLeave()) Add(ProfileExchange.Duplicate(_stored!, _stored!.Name + L.T(" (copia)")), i + 1); }),
+            (L.T("Esporta…"), "", () => { if (CanLeave()) Export(); }),
+            (L.T("Sposta più in alto nell'elenco"), "", i > 0 ? () => MoveProfile(-1) : null),
+            (L.T("Sposta più in basso nell'elenco"), "", i < _host.Profiles.Count - 1 ? () => MoveProfile(1) : null),
             ("", "", null),
-            ("Elimina…", "", Delete));
+            (L.T("Elimina…"), "", Delete));
     }
 
     private void Delete()
     {
-        if (_stored is not { } p || !Ui.Confirm(Window, $"Eliminare «{p.Name}»?", "Se il profilo è applicato, le sue impostazioni vengono prima rilasciate. L'eliminazione non si può annullare.", "Elimina")) return;
+        if (_stored is not { } p || !Ui.Confirm(Window, L.F($"Eliminare «{p.Name}»?"), L.T("Se il profilo è applicato, le sue impostazioni vengono prima rilasciate. L'eliminazione non si può annullare."), L.T("Elimina"))) return;
         int i = _host.Profiles.IndexOf(p);
         _host.Profiles.Remove(p);
         _host.SaveProfiles();
@@ -586,15 +588,15 @@ public partial class ProfilesPage : UserControl, IPage
     private void Export()
     {
         var p = _stored!;
-        var d = new SaveFileDialog { Filter = "Profilo JConfigs|*.json", FileName = string.Concat(p.Name.Split(Path.GetInvalidFileNameChars())) + ".json" };
+        var d = new SaveFileDialog { Filter = L.T("Profilo JConfigs|*.json"), FileName = string.Concat(p.Name.Split(Path.GetInvalidFileNameChars())) + ".json" };
         if (d.ShowDialog(Window) != true) return;
         try { AtomicFile.Write(d.FileName, ProfileExchange.Export([p]), backup: false); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Ui.Info(Window, "Esportazione non riuscita", ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Ui.Info(Window, L.T("Esportazione non riuscita"), Errors.Text(ex)); }
     }
 
     private void Import()
     {
-        var d = new OpenFileDialog { Filter = "Profili JConfigs|*.json|Tutti i file|*.*" };
+        var d = new OpenFileDialog { Filter = L.T("Profili JConfigs|*.json|Tutti i file|*.*") };
         if (d.ShowDialog(Window) != true) return;
         try
         {
@@ -604,10 +606,10 @@ public partial class ProfilesPage : UserControl, IPage
             Search.Text = "";
             Show(r.Profiles[0]);
             HideOverlay();
-            Ui.Info(Window, r.Profiles.Count == 1 ? "Profilo importato" : $"{r.Profiles.Count} profili importati",
-                "I profili importati sono disabilitati e non vengono monitorati all'accesso. Controlla applicazioni e azioni prima di abilitarli." + (r.Warnings.Count > 0 ? "\n\nDa completare:\n" + string.Join("\n", r.Warnings.Select(w => "• " + w)) : ""));
+            Ui.Info(Window, r.Profiles.Count == 1 ? L.T("Profilo importato") : L.F($"{r.Profiles.Count} profili importati"),
+                L.T("I profili importati sono disabilitati e non vengono monitorati all'accesso. Controlla applicazioni e azioni prima di abilitarli.") + (r.Warnings.Count > 0 ? L.T("\n\nDa completare:\n") + string.Join("\n", r.Warnings.Select(w => "• " + w)) : ""));
         }
-        catch (Exception ex) when (ex is ImportException or IOException or UnauthorizedAccessException) { Ui.Info(Window, "Importazione non riuscita", ex.Message); }
+        catch (Exception ex) when (ex is ImportException or IOException or UnauthorizedAccessException) { Ui.Info(Window, L.T("Importazione non riuscita"), Errors.Text(ex)); }
     }
 
     private void OnReview(object sender, RoutedEventArgs e) => Review();
@@ -617,8 +619,8 @@ public partial class ProfilesPage : UserControl, IPage
         var p = Draft!;
         var lines = Enum.GetValues<ProfileEvent>().SelectMany(ev => p.ActionsFor(ev).Select(a => (ev, a)))
             .Where(x => Registry.Find(x.a.Type)?.RequiresReview ?? true)
-            .Select(x => $"{ActionRegistry.EventName(x.ev)} · {Registry.Title(x.a)}\n" + string.Join("\n", x.a.Params.Where(k => k.Value?.ToString() is { Length: > 0 }).Select(k => $"    {k.Key}: {k.Value}")));
-        if (!Ui.Confirm(Window, $"Esamina «{p.Name}»", "Queste azioni avviano, aprono o chiudono programmi con i tuoi permessi. Approva solo se riconosci ogni voce.\n\n" + string.Join("\n\n", lines), "Approva le azioni")) return false;
+            .Select(x => $"{ActionRegistry.EventName(x.ev)} · {Registry.Title(x.a)}\n" + string.Join("\n", Registry.ReviewLines(x.a).Select(l => "    " + l)));
+        if (!Ui.Confirm(Window, L.F($"Esamina «{p.Name}»"), L.T("Queste azioni avviano, aprono o chiudono programmi con i tuoi permessi. Approva solo se riconosci ogni voce.\n\n") + string.Join("\n\n", lines), L.T("Approva le azioni"))) return false;
         p.NeedsReview = false;
         LoadSections();
         Touched();
@@ -639,7 +641,7 @@ public partial class ProfilesPage : UserControl, IPage
 
     private ProcessMatcher? PickExe()
     {
-        var d = new OpenFileDialog { Filter = "Applicazioni|*.exe", DereferenceLinks = true };
+        var d = new OpenFileDialog { Filter = L.T("Applicazioni|*.exe"), DereferenceLinks = true };
         return d.ShowDialog(Window) == true ? new() { Value = d.FileName } : null;
     }
 
@@ -655,9 +657,9 @@ public partial class ProfilesPage : UserControl, IPage
             Touched();
         }
         Ui.Menu((Button)sender,
-            ("Scegli un file .exe…", "", () => AddOne(PickExe())),
-            ("Dai processi aperti…", "", () => AddOne(PickProcess())),
-            ("Scrivi il nome dell'eseguibile", "", () => AddOne(new() { Kind = MatchKind.Name })));
+            (L.T("Scegli un file .exe…"), "", () => AddOne(PickExe())),
+            (L.T("Dai processi aperti…"), "", () => AddOne(PickProcess())),
+            (L.T("Scrivi il nome dell'eseguibile"), "", () => AddOne(new() { Kind = MatchKind.Name })));
     }
 
     private void OnMatcherDelete(object sender, RoutedEventArgs e)

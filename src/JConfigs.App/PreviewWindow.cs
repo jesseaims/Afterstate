@@ -18,9 +18,9 @@ public sealed class PreviewWindow : Window
     private readonly ProfileEvent _event;
     private readonly StackPanel _lines = new();
     private readonly TextBlock _message = new() { Style = Ui.Style("Hint"), Foreground = Ui.Brush("Text"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
-    private readonly Button _run = new() { Style = Ui.Style("Primary"), Content = "Avvia prova" };
-    private readonly Button _keep = new() { Content = "Va bene, mantieni", Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 8, 0) };
-    private readonly Button _close = new() { Content = "Chiudi", Margin = new Thickness(0, 0, 8, 0) };
+    private readonly Button _run = new() { Style = Ui.Style("Primary"), Content = L.T("Avvia prova") };
+    private readonly Button _keep = new() { Content = L.T("Va bene, mantieni"), Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 8, 0) };
+    private readonly Button _close = new() { Content = L.T("Chiudi"), Margin = new Thickness(0, 0, 8, 0) };
     private readonly CheckBox? _commands;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly CancellationTokenSource _cts = new();
@@ -31,7 +31,7 @@ public sealed class PreviewWindow : Window
     public PreviewWindow(Window owner, AppHost host, Profile profile, ProfileEvent ev)
     {
         (_host, _profile, _event) = (host, profile, ev);
-        Title = "Anteprima e prova";
+        Title = L.T("Anteprima e prova");
         Width = 760;
         SizeToContent = SizeToContent.Height;
         MinHeight = 300;
@@ -41,11 +41,11 @@ public sealed class PreviewWindow : Window
 
         var body = new StackPanel { Margin = new Thickness(24, 20, 24, 16) };
         body.Children.Add(new TextBlock { Text = profile.Name, Style = Ui.Style("H1"), FontSize = 24, TextTrimming = TextTrimming.CharacterEllipsis });
-        body.Children.Add(Ui.Text($"{ActionRegistry.EventName(ev)}. Ecco cosa cambierebbe adesso. La prova applica le impostazioni e le annulla dopo {ConfirmSeconds} secondi se non confermi.", top: 4));
+        body.Children.Add(Ui.Text(L.F($"{ActionRegistry.EventName(ev)}. Ecco cosa cambierebbe adesso. La prova applica le impostazioni e le annulla dopo {ConfirmSeconds} secondi se non confermi."), top: 4));
         body.Children.Add(new ScrollViewer { Content = _lines, MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 16, 0, 0), Focusable = false });
         if (profile.ActionsFor(ev).Exists(a => a.Enabled && host.Registry.Find(a.Type) is ICommandHandler && host.Registry.Blocked(profile, a) is null))
         {
-            _commands = new CheckBox { Content = profile.NeedsReview ? "Programmi e comandi esclusi: il profilo va prima esaminato" : "Esegui anche programmi, notifiche e comandi (non si annullano)", IsEnabled = !profile.NeedsReview, Margin = new Thickness(0, 16, 0, 0) };
+            _commands = new CheckBox { Content = profile.NeedsReview ? L.T("Programmi e comandi esclusi: il profilo va prima esaminato") : L.T("Esegui anche programmi, notifiche e comandi (non si annullano)"), IsEnabled = !profile.NeedsReview, Margin = new Thickness(0, 16, 0, 0) };
             body.Children.Add(_commands);
         }
 
@@ -74,7 +74,7 @@ public sealed class PreviewWindow : Window
     {
         _lines.Children.Clear();
         var lines = await _host.Engine.PreviewAsync(_profile, _event);
-        if (lines.Count == 0) { _lines.Children.Add(Ui.Text("Questa sezione non ha azioni")); _run.IsEnabled = false; return; }
+        if (lines.Count == 0) { _lines.Children.Add(Ui.Text(L.T("Questa sezione non ha azioni"))); _run.IsEnabled = false; return; }
         foreach (var l in lines)
         {
             var grid = new Grid { Margin = new Thickness(0, 12, 12, 12) };
@@ -97,7 +97,7 @@ public sealed class PreviewWindow : Window
     {
         _busy = true;
         _run.IsEnabled = false;
-        _message.Text = "Applico le azioni…";
+        _message.Text = L.T("Applico le azioni…");
         Topmost = true;
         var r = await _host.Engine.TestAsync(_profile, _event, _commands?.IsChecked == true, _cts.Token);
         _busy = false;
@@ -106,7 +106,7 @@ public sealed class PreviewWindow : Window
         {
             await _host.Engine.EndTestAsync(r.SequenceId);
             Topmost = false;
-            _message.Text = "Prova annullata e valori ripristinati. " + (r.Actions.LastOrDefault(a => a.Status == ActionStatus.Failed)?.Message ?? "");
+            _message.Text = L.T("Prova annullata e valori ripristinati. ") + (r.Actions.LastOrDefault(a => a.Status == ActionStatus.Failed)?.Message ?? "");
             if (_closeWhenDone) Close();
             return;
         }
@@ -119,7 +119,7 @@ public sealed class PreviewWindow : Window
         Top = area.Top + Math.Max(0, (area.Height - ActualHeight) / 2);
         Activate();
         _left = ConfirmSeconds;
-        _run.Content = "Ripristina ora";
+        _run.Content = L.T("Ripristina ora");
         _keep.Visibility = Visibility.Visible;
         _close.Visibility = Visibility.Collapsed;
         _run.Focus();
@@ -127,7 +127,7 @@ public sealed class PreviewWindow : Window
         _timer.Start();
     }
 
-    private void ShowCountdown() => _message.Text = $"Tutto a posto? Ripristino automatico tra {_left} s.";
+    private void ShowCountdown() => _message.Text = L.F($"Tutto a posto? Ripristino automatico tra {_left} s.");
 
     private async Task TickAsync()
     {
@@ -140,9 +140,9 @@ public sealed class PreviewWindow : Window
         _timer.Stop();
         Topmost = false;
         _keep.Visibility = Visibility.Collapsed;
-        _run.Content = "Termina prova";
+        _run.Content = L.T("Termina prova");
         _run.Focus();
-        _message.Text = "Prova attiva finché non la termini o chiudi questa finestra.";
+        _message.Text = L.T("Prova attiva finché non la termini o chiudi questa finestra.");
     }
 
     private async Task EndAsync()
@@ -154,10 +154,10 @@ public sealed class PreviewWindow : Window
         await Task.Run(() => _host.Engine.EndTestAsync(id));
         Topmost = false;
         _run.IsEnabled = true;
-        _run.Content = "Avvia prova";
+        _run.Content = L.T("Avvia prova");
         _keep.Visibility = Visibility.Collapsed;
         _close.Visibility = Visibility.Visible;
-        _message.Text = "Valori precedenti ripristinati.";
+        _message.Text = L.T("Valori precedenti ripristinati.");
         await LoadAsync();
     }
 

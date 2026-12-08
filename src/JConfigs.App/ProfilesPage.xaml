@@ -18,8 +18,8 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel x:Name="Order" VerticalAlignment="Center" HorizontalAlignment="Left" local:Motion.Level="0.4">
-                            <Button Style="{StaticResource IconButton}" Width="24" Height="20" FontSize="12" Content="&#xE70E;" Click="OnActionUp" ToolTip="Sposta prima (Alt+Su)" AutomationProperties.Name="Sposta prima" />
-                            <Button Style="{StaticResource IconButton}" Width="24" Height="20" FontSize="12" Content="&#xE70D;" Click="OnActionDown" ToolTip="Sposta dopo (Alt+Giù)" AutomationProperties.Name="Sposta dopo" />
+                            <Button Style="{StaticResource IconButton}" Width="24" Height="20" FontSize="12" Content="&#xE70E;" Click="OnActionUp" ToolTip="{local:T 'Sposta prima (Alt+Su)'}" AutomationProperties.Name="{local:T 'Sposta prima'}" />
+                            <Button Style="{StaticResource IconButton}" Width="24" Height="20" FontSize="12" Content="&#xE70D;" Click="OnActionDown" ToolTip="{local:T 'Sposta dopo (Alt+Giù)'}" AutomationProperties.Name="{local:T 'Sposta dopo'}" />
                         </StackPanel>
                         <Button Grid.Column="1" Style="{StaticResource RowButton}" Click="OnActionToggle" AutomationProperties.Name="{Binding Summary}" AutomationProperties.HelpText="{Binding Notes}">
                             <StackPanel>
@@ -42,13 +42,13 @@
                         </Button>
                         <Grid x:Name="Trip" Grid.Column="2" Width="156" Margin="4,0" Opacity="{Binding Dim}">
                             <CheckBox Style="{StaticResource Trip}" IsChecked="{Binding RestoreOn}" Visibility="{Binding HasRestore, Converter={StaticResource Vis}}" ToolTip="{Binding RestoreTip}" AutomationProperties.Name="{Binding RestoreName}"><TextBlock Text="{Binding RestoreText}" TextTrimming="CharacterEllipsis" /></CheckBox>
-                            <local:RoundTrip Back="0" Stroke="{StaticResource Faint}" Margin="8,0,0,0" HorizontalAlignment="Left" Visibility="{Binding Stays, Converter={StaticResource Vis}}" ToolTip="Alla chiusura non viene annullata" />
+                            <local:RoundTrip Back="0" Stroke="{StaticResource Faint}" Margin="8,0,0,0" HorizontalAlignment="Left" Visibility="{Binding Stays, Converter={StaticResource Vis}}" ToolTip="{local:T 'Alla chiusura non viene annullata'}" />
                         </Grid>
                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                            <CheckBox IsChecked="{Binding Enabled}" ToolTip="Attiva o salta questa azione" AutomationProperties.Name="Azione attiva" Margin="0,0,8,0" />
+                            <CheckBox IsChecked="{Binding Enabled}" ToolTip="{local:T 'Attiva o salta questa azione'}" AutomationProperties.Name="{local:T 'Azione attiva'}" Margin="0,0,8,0" />
                             <StackPanel x:Name="Tools" Orientation="Horizontal" local:Motion.Level="0.4">
-                                <Button Style="{StaticResource IconButton}" Content="&#xE8C8;" Click="OnActionCopy" ToolTip="Duplica" AutomationProperties.Name="Duplica azione" />
-                                <Button Style="{StaticResource IconButton}" Content="&#xE74D;" Click="OnActionDelete" ToolTip="Rimuovi" AutomationProperties.Name="Rimuovi azione" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8C8;" Click="OnActionCopy" ToolTip="{local:T 'Duplica'}" AutomationProperties.Name="{local:T 'Duplica azione'}" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE74D;" Click="OnActionDelete" ToolTip="{local:T 'Rimuovi'}" AutomationProperties.Name="{local:T 'Rimuovi azione'}" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -75,8 +75,8 @@
                 <StackPanel>
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                            <Button Content="Anteprima e prova" Click="OnSectionPreview" Visibility="{Binding HasActions, Converter={StaticResource Vis}}" Margin="0,0,8,0" />
-                            <Button Content="Aggiungi azione" Click="OnAddAction" AutomationProperties.HelpText="{Binding Name}" />
+                            <Button Content="{local:T 'Anteprima e prova'}" Click="OnSectionPreview" Visibility="{Binding HasActions, Converter={StaticResource Vis}}" Margin="0,0,8,0" />
+                            <Button Content="{local:T 'Aggiungi azione'}" Click="OnAddAction" AutomationProperties.HelpText="{Binding Name}" />
                         </StackPanel>
                         <StackPanel Margin="0,0,16,0">
                             <TextBlock Text="{Binding Name}" Style="{StaticResource H2}" />
@@ -93,27 +93,27 @@
         <Grid.ColumnDefinitions><ColumnDefinition x:Name="ListColumn" Width="280" /><ColumnDefinition /></Grid.ColumnDefinitions>
 
         <!-- Profilo selezionato -->
-        <Border Grid.Column="1">
+        <Border Grid.Column="1" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
             <Grid>
                 <StackPanel x:Name="NoSelection" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <local:Desk />
-                    <TextBlock Style="{StaticResource H2}" Text="Ogni gioco con le sue impostazioni" HorizontalAlignment="Center" Margin="0,24,0,0" />
-                    <TextBlock Style="{StaticResource Hint}" Text="Aggiungi un'applicazione o scegline una dall'elenco" HorizontalAlignment="Center" Margin="0,4,0,0" />
-                    <Button x:Name="ShowListEmpty" Content="Mostra l'elenco" Click="OnShowList" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                    <TextBlock Style="{StaticResource H2}" Text="{local:T 'Ogni gioco con le sue impostazioni'}" HorizontalAlignment="Center" Margin="0,24,0,0" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{local:T 'Aggiungi un\'applicazione o scegline una dall\'elenco'}" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    <Button x:Name="ShowListEmpty" Content="{local:T 'Mostra l\'elenco'}" Click="OnShowList" HorizontalAlignment="Center" Margin="0,16,0,0" />
                 </StackPanel>
                 <DockPanel x:Name="Detail" Visibility="Collapsed">
                     <DockPanel DockPanel.Dock="Top" Margin="24,16,24,16">
-                        <Button x:Name="ShowList" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE700;" Click="OnShowList" ToolTip="Elenco delle applicazioni (Ctrl+F)" AutomationProperties.Name="Mostra l'elenco delle applicazioni" Margin="-8,0,8,0" />
-                        <Button x:Name="MoreButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMore" ToolTip="Duplica, esporta, elimina" AutomationProperties.Name="Altre azioni sul profilo" Margin="8,0,-4,0" />
+                        <Button x:Name="ShowList" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE700;" Click="OnShowList" ToolTip="{local:T 'Elenco delle applicazioni (Ctrl+F)'}" AutomationProperties.Name="{local:T 'Mostra l\'elenco delle applicazioni'}" Margin="-8,0,8,0" />
+                        <Button x:Name="MoreButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMore" ToolTip="{local:T 'Duplica, esporta, elimina'}" AutomationProperties.Name="{local:T 'Altre azioni sul profilo'}" Margin="8,0,-4,0" />
                         <Button x:Name="MonitorButton" DockPanel.Dock="Right" Click="OnMonitor" VerticalAlignment="Center" />
-                        <Button x:Name="LogoButton" DockPanel.Dock="Left" Style="{StaticResource LogoButton}" Click="OnLogo" ToolTip="Cambia logo" AutomationProperties.Name="Cambia logo del profilo" Margin="0,0,12,0">
+                        <Button x:Name="LogoButton" DockPanel.Dock="Left" Style="{StaticResource LogoButton}" Click="OnLogo" ToolTip="{local:T 'Cambia logo'}" AutomationProperties.Name="{local:T 'Cambia logo del profilo'}" Margin="0,0,12,0">
                             <Grid>
                                 <TextBlock x:Name="LogoLetter" FontSize="20" FontWeight="Medium" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <Image x:Name="LogoImage" RenderOptions.BitmapScalingMode="HighQuality" />
                             </Grid>
                         </Button>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                            <TextBox x:Name="NameBox" Style="{StaticResource TitleBox}" MinHeight="32" TextChanged="OnHeaderChanged" MaxLength="100" AutomationProperties.Name="Nome del profilo" ToolTip="Nome del profilo" Margin="-2,-4,0,0" />
+                            <TextBox x:Name="NameBox" Style="{StaticResource TitleBox}" MinHeight="32" TextChanged="OnHeaderChanged" MaxLength="100" AutomationProperties.Name="{local:T 'Nome del profilo'}" ToolTip="{local:T 'Nome del profilo'}" Margin="-2,-4,0,0" />
                             <DockPanel Margin="5,2,0,0">
                                 <Ellipse x:Name="StateDot" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <TextBlock x:Name="StateReason" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center" />
@@ -125,10 +125,10 @@
                     <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,12">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button Content="Scarta" Click="OnDiscard" Margin="0,0,8,0" />
-                                <Button Content="Salva" Style="{StaticResource Primary}" Click="OnSave" ToolTip="Ctrl+S" />
+                                <Button Content="{local:T 'Scarta'}" Click="OnDiscard" Margin="0,0,8,0" />
+                                <Button Content="{local:T 'Salva'}" Style="{StaticResource Primary}" Click="OnSave" ToolTip="Ctrl+S" />
                             </StackPanel>
-                            <TextBlock Text="Modifiche non salvate" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="{local:T 'Modifiche non salvate'}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
                         </DockPanel>
                     </Border>
                     </local:Fold>
@@ -144,7 +144,7 @@
                                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                         <local:Desk x:Name="Scene" HorizontalAlignment="Left" />
                                         <StackPanel x:Name="Figures" Grid.Column="1" VerticalAlignment="Center" Margin="32,0,0,0">
-                                            <CheckBox x:Name="EnabledSwitch" FontWeight="Medium" Checked="OnEnabled" Unchecked="OnEnabled" HorizontalAlignment="Left" Content="Profilo abilitato" ToolTip="Può agire quando la sua app è aperta. Vale subito, senza salvare" Margin="0,0,0,4" />
+                                            <CheckBox x:Name="EnabledSwitch" FontWeight="Medium" Checked="OnEnabled" Unchecked="OnEnabled" HorizontalAlignment="Left" Content="{local:T 'Profilo abilitato'}" ToolTip="{local:T 'Può agire quando la sua app è aperta. Vale subito, senza salvare'}" Margin="0,0,0,4" />
                                             <ItemsControl x:Name="FigureList" Focusable="False">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate>
                                                     <WrapPanel><WrapPanel.Style><Style TargetType="WrapPanel">
@@ -169,19 +169,19 @@
                                 <Grid x:Name="Switches" Margin="0,4,-24,8">
                                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                     <StackPanel x:Name="LoginCell" Margin="0,0,24,12">
-                                        <CheckBox x:Name="LoginSwitch" FontWeight="Medium" Checked="OnHeaderChanged" Unchecked="OnHeaderChanged" HorizontalAlignment="Left" Content="Monitora all'accesso a Windows" AutomationProperties.Name="Monitora automaticamente all'accesso a Windows" />
-                                        <TextBlock Style="{StaticResource Hint}" Margin="48,4,0,0"><Run x:Name="LoginHint" /><Run Text=" " /><Hyperlink x:Name="LoginSettings" Click="OnOpenSettings" Foreground="{StaticResource Text}" FocusVisualStyle="{StaticResource FocusRing}">Apri Impostazioni</Hyperlink></TextBlock>
+                                        <CheckBox x:Name="LoginSwitch" FontWeight="Medium" Checked="OnHeaderChanged" Unchecked="OnHeaderChanged" HorizontalAlignment="Left" Content="{local:T 'Monitora all\'accesso a Windows'}" AutomationProperties.Name="{local:T 'Monitora automaticamente all\'accesso a Windows'}" />
+                                        <TextBlock Style="{StaticResource Hint}" Margin="48,4,0,0"><Run x:Name="LoginHint" /><Run Text=" " /><Hyperlink x:Name="LoginSettings" Click="OnOpenSettings" Foreground="{StaticResource Text}" FocusVisualStyle="{StaticResource FocusRing}" /></TextBlock>
                                     </StackPanel>
                                     <StackPanel x:Name="NativeCell" Margin="0,0,24,12">
-                                        <CheckBox x:Name="NativeSwitch" FontWeight="Medium" Checked="OnHeaderChanged" Unchecked="OnHeaderChanged" HorizontalAlignment="Left" Content="Solo impostazioni di Windows" />
-                                        <TextBlock Style="{StaticResource Hint}" Margin="48,4,0,0" Text="Per i giochi competitivi: schermo, audio e puntatore, senza programmi né script" />
+                                        <CheckBox x:Name="NativeSwitch" FontWeight="Medium" Checked="OnHeaderChanged" Unchecked="OnHeaderChanged" HorizontalAlignment="Left" Content="{local:T 'Solo impostazioni di Windows'}" />
+                                        <TextBlock Style="{StaticResource Hint}" Margin="48,4,0,0" Text="{local:T 'Per i giochi competitivi: schermo, audio e puntatore, senza programmi né script'}" />
                                     </StackPanel>
                                 </Grid>
 
                                 <Border x:Name="ReviewNotice" Style="{StaticResource Notice}" Visibility="Collapsed">
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="Esamina le azioni" Click="OnReview" VerticalAlignment="Center" Margin="16,0,0,0" />
-                                        <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Text}" VerticalAlignment="Center" Text="Questo profilo è stato importato e può avviare comandi o chiudere programmi. Non verrà eseguito finché non lo esamini." />
+                                        <Button DockPanel.Dock="Right" Content="{local:T 'Esamina le azioni'}" Click="OnReview" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                        <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Text}" VerticalAlignment="Center" Text="{local:T 'Questo profilo è stato importato e può avviare comandi o chiudere programmi. Non verrà eseguito finché non lo esamini.'}" />
                                     </DockPanel>
                                 </Border>
                                 <Border x:Name="ScriptNotice" Style="{StaticResource Notice}" Visibility="Collapsed">
@@ -189,67 +189,67 @@
                                 </Border>
 
                                 <Border Style="{StaticResource Panel}" Padding="20,12">
-                                    <Expander x:Name="AppFold" AutomationProperties.Name="Applicazione e opzioni del profilo">
+                                    <Expander x:Name="AppFold" AutomationProperties.Name="{local:T 'Applicazione e opzioni del profilo'}">
                                         <Expander.Header>
-                                            <TextBlock TextTrimming="CharacterEllipsis"><Run Text="Applicazione" FontWeight="Medium" /><Run x:Name="AppSummary" Foreground="{StaticResource Muted}" /></TextBlock>
+                                            <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{local:T 'Applicazione'}" FontWeight="Medium" /><Run x:Name="AppSummary" Foreground="{StaticResource Muted}" /></TextBlock>
                                         </Expander.Header>
                                         <StackPanel Margin="24,16,0,8">
-                                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12" Text="Il profilo si attiva con la prima istanza aperta e termina con l'ultima chiusa. Per i giochi con launcher scegli «Solo i processi che avvia»." />
+                                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12" Text="{local:T 'Il profilo si attiva con la prima istanza aperta e termina con l\'ultima chiusa. Per i giochi con launcher scegli «Solo i processi che avvia».'}" />
                                             <ItemsControl x:Name="Matchers" Focusable="False">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Margin="0,0,0,12">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="172" /><ColumnDefinition /><ColumnDefinition Width="40" /></Grid.ColumnDefinitions>
-                                                                <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding Kind}" Margin="0,0,8,0" AutomationProperties.Name="Tipo di corrispondenza" />
-                                                                <TextBox Grid.Column="1" Style="{StaticResource MonoBox}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Value}" AutomationProperties.Name="Eseguibile" />
-                                                                <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE74D;" Click="OnMatcherDelete" HorizontalAlignment="Right" ToolTip="Rimuovi" AutomationProperties.Name="Rimuovi applicazione" />
+                                                                <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding Kind}" Margin="0,0,8,0" AutomationProperties.Name="{local:T 'Tipo di corrispondenza'}" />
+                                                                <TextBox Grid.Column="1" Style="{StaticResource MonoBox}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Value}" AutomationProperties.Name="{local:T 'Eseguibile'}" />
+                                                                <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE74D;" Click="OnMatcherDelete" HorizontalAlignment="Right" ToolTip="{local:T 'Rimuovi'}" AutomationProperties.Name="{local:T 'Rimuovi applicazione'}" />
                                                             </Grid>
                                                             <WrapPanel Margin="172,0,0,0">
-                                                                <ComboBox ItemsSource="{Binding Scopes}" SelectedIndex="{Binding Scope}" Width="220" Margin="0,8,8,0" AutomationProperties.Name="Processi da considerare" />
-                                                                <TextBox Style="{StaticResource MonoBox}" Text="{Binding ChildName, UpdateSourceTrigger=PropertyChanged}" Tag="qualsiasi, es. javaw.exe" Width="200" Margin="0,8,0,0" Visibility="{Binding HasChild, Converter={StaticResource Vis}}" ToolTip="Nome del processo avviato. Vuoto = qualsiasi" AutomationProperties.Name="Nome del processo avviato" />
+                                                                <ComboBox ItemsSource="{Binding Scopes}" SelectedIndex="{Binding Scope}" Width="220" Margin="0,8,8,0" AutomationProperties.Name="{local:T 'Processi da considerare'}" />
+                                                                <TextBox Style="{StaticResource MonoBox}" Text="{Binding ChildName, UpdateSourceTrigger=PropertyChanged}" Tag="{local:T 'qualsiasi, es. javaw.exe'}" Width="200" Margin="0,8,0,0" Visibility="{Binding HasChild, Converter={StaticResource Vis}}" ToolTip="{local:T 'Nome del processo avviato. Vuoto = qualsiasi'}" AutomationProperties.Name="{local:T 'Nome del processo avviato'}" />
                                                             </WrapPanel>
                                                             <TextBlock Text="{Binding Warning}" Style="{StaticResource OptionalHint}" Foreground="{StaticResource Amber}" Margin="172,4,0,0" />
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <Button Content="Aggiungi eseguibile" Click="OnAddMatcher" HorizontalAlignment="Left" Margin="0,0,0,20" />
+                                            <Button Content="{local:T 'Aggiungi eseguibile'}" Click="OnAddMatcher" HorizontalAlignment="Left" Margin="0,0,0,20" />
                                             <WrapPanel>
                                                 <StackPanel Width="148" Margin="0,0,16,16">
-                                                    <TextBlock Text="Priorità (0–100)" Style="{StaticResource Label}" />
-                                                    <TextBox x:Name="PriorityBox" Style="{StaticResource MonoBox}" TextChanged="OnHeaderChanged" LostKeyboardFocus="OnNumbersDone" MaxLength="3" AutomationProperties.Name="Priorità" ToolTip="Vince il numero più alto. A parità vince il profilo più in alto nell'elenco." />
+                                                    <TextBlock Text="{local:T 'Priorità (0–100)'}" Style="{StaticResource Label}" />
+                                                    <TextBox x:Name="PriorityBox" Style="{StaticResource MonoBox}" TextChanged="OnHeaderChanged" LostKeyboardFocus="OnNumbersDone" MaxLength="3" AutomationProperties.Name="{local:T 'Priorità'}" ToolTip="{local:T 'Vince il numero più alto. A parità vince il profilo più in alto nell\'elenco.'}" />
                                                 </StackPanel>
                                                 <StackPanel Width="240" Margin="0,0,16,16">
-                                                    <TextBlock Text="Se l'app è già aperta" ToolTip="Vale quando il monitoraggio inizia con l'app già aperta" Style="{StaticResource Label}" />
-                                                    <ComboBox x:Name="RunningBox" SelectionChanged="OnHeaderChanged" AutomationProperties.Name="Se l'app è già aperta" />
+                                                    <TextBlock Text="{local:T 'Se l\'app è già aperta'}" ToolTip="{local:T 'Vale quando il monitoraggio inizia con l\'app già aperta'}" Style="{StaticResource Label}" />
+                                                    <ComboBox x:Name="RunningBox" SelectionChanged="OnHeaderChanged" AutomationProperties.Name="{local:T 'Se l\'app è già aperta'}" />
                                                 </StackPanel>
                                                 <StackPanel Width="204" Margin="0,0,0,16">
-                                                    <TextBlock Text="Attesa prima della chiusura (s)" Style="{StaticResource Label}" />
-                                                    <TextBox x:Name="GraceBox" Style="{StaticResource MonoBox}" TextChanged="OnHeaderChanged" LostKeyboardFocus="OnNumbersDone" MaxLength="5" AutomationProperties.Name="Attesa prima della chiusura" ToolTip="Evita di ripetere le azioni quando un launcher chiude e riapre il gioco" />
+                                                    <TextBlock Text="{local:T 'Attesa prima della chiusura (s)'}" Style="{StaticResource Label}" />
+                                                    <TextBox x:Name="GraceBox" Style="{StaticResource MonoBox}" TextChanged="OnHeaderChanged" LostKeyboardFocus="OnNumbersDone" MaxLength="5" AutomationProperties.Name="{local:T 'Attesa prima della chiusura'}" ToolTip="{local:T 'Evita di ripetere le azioni quando un launcher chiude e riapre il gioco'}" />
                                                 </StackPanel>
                                             </WrapPanel>
-                                            <TextBlock Text="Note" Style="{StaticResource Label}" />
-                                            <TextBox x:Name="NotesBox" TextChanged="OnHeaderChanged" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" Padding="8,8" VerticalContentAlignment="Top" MaxLength="2000" AutomationProperties.Name="Note" />
+                                            <TextBlock Text="{local:T 'Note'}" Style="{StaticResource Label}" />
+                                            <TextBox x:Name="NotesBox" TextChanged="OnHeaderChanged" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" Padding="8,8" VerticalContentAlignment="Top" MaxLength="2000" AutomationProperties.Name="{local:T 'Note'}" />
                                         </StackPanel>
                                     </Expander>
                                 </Border>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,12">
-                                    <RadioButton x:Name="TabStart" Style="{StaticResource Tab}" local:RoundTrip.Phase="Start" GroupName="ProfileTab" Content="All'avvio" IsChecked="True" Checked="OnTab" />
-                                    <RadioButton x:Name="TabExit" Style="{StaticResource Tab}" local:RoundTrip.Phase="Exit" GroupName="ProfileTab" Content="Alla chiusura" Checked="OnTab" />
-                                    <RadioButton x:Name="TabFocus" Style="{StaticResource Tab}" local:RoundTrip.Phase="Focus" GroupName="ProfileTab" Content="Primo piano" Checked="OnTab" ToolTip="Opzionale" />
+                                    <RadioButton x:Name="TabStart" Style="{StaticResource Tab}" local:RoundTrip.Phase="Start" GroupName="ProfileTab" Content="{local:T 'All\'avvio'}" IsChecked="True" Checked="OnTab" />
+                                    <RadioButton x:Name="TabExit" Style="{StaticResource Tab}" local:RoundTrip.Phase="Exit" GroupName="ProfileTab" Content="{local:T 'Alla chiusura'}" Checked="OnTab" />
+                                    <RadioButton x:Name="TabFocus" Style="{StaticResource Tab}" local:RoundTrip.Phase="Focus" GroupName="ProfileTab" Content="{local:T 'Primo piano'}" Checked="OnTab" ToolTip="{local:T 'Opzionale'}" />
                                 </StackPanel>
 
                                 <Border x:Name="RestorePanel" Style="{StaticResource Panel}" Visibility="Collapsed">
                                     <StackPanel>
-                                        <TextBlock Text="Ripristini automatici" Style="{StaticResource H2}" />
+                                        <TextBlock Text="{local:T 'Ripristini automatici'}" Style="{StaticResource H2}" />
                                         <TextBlock x:Name="RestoreHint" Style="{StaticResource Hint}" Margin="0,4,0,0" />
                                         <ItemsControl x:Name="Restores" Focusable="False" Margin="-8,12,-8,-8">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,4">
-                                                        <Button Style="{StaticResource RowButton}" Click="OnRestoreOpen" ToolTip="Apri l'azione in «All'avvio»" AutomationProperties.Name="{Binding Full}">
+                                                        <Button Style="{StaticResource RowButton}" Click="OnRestoreOpen" ToolTip="{local:T 'Apri l\'azione in «All\'avvio»'}" AutomationProperties.Name="{Binding Full}">
                                                             <TextBlock TextWrapping="Wrap"><Run Text="{Binding What, Mode=OneWay}" FontWeight="Medium" /><Run Text="{Binding Device, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="{Binding Then, Mode=OneWay}" /></TextBlock>
                                                         </Button>
                                                     </Border>
@@ -268,16 +268,16 @@
 
         <!-- Elenco: colonna fissa, oppure pannello sopra il profilo quando la finestra è stretta -->
         <Border x:Name="Scrim" Grid.ColumnSpan="2" Background="#99000000" Visibility="Collapsed" MouseLeftButtonDown="OnHideList" />
-        <Border x:Name="ListPane" Width="280" HorizontalAlignment="Left" Grid.ColumnSpan="2" Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <Border x:Name="ListPane" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="0" Width="280" HorizontalAlignment="Left" Grid.ColumnSpan="2" Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
             <DockPanel Margin="12,16,8,12">
                 <DockPanel DockPanel.Dock="Top" Margin="4,0,8,16" Height="40">
-                    <Button x:Name="HideList" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="OnHideList" ToolTip="Chiudi l'elenco (Esc)" AutomationProperties.Name="Chiudi l'elenco" Margin="4,0,0,0" />
-                    <Button x:Name="AddButton" DockPanel.Dock="Right" Content="Aggiungi" Click="OnAddApp" VerticalAlignment="Center" ToolTip="Aggiungi applicazione (Ctrl+N)" AutomationProperties.Name="Aggiungi applicazione" />
-                    <TextBlock Text="Profili" Style="{StaticResource H1}" VerticalAlignment="Center" />
+                    <Button x:Name="HideList" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="OnHideList" ToolTip="{local:T 'Chiudi l\'elenco (Esc)'}" AutomationProperties.Name="{local:T 'Chiudi l\'elenco'}" Margin="4,0,0,0" />
+                    <Button x:Name="AddButton" DockPanel.Dock="Right" Content="{local:T 'Aggiungi'}" Click="OnAddApp" VerticalAlignment="Center" ToolTip="{local:T 'Aggiungi applicazione (Ctrl+N)'}" AutomationProperties.Name="{local:T 'Aggiungi applicazione'}" />
+                    <TextBlock Text="{local:T 'Profili'}" Style="{StaticResource H1}" VerticalAlignment="Center" />
                 </DockPanel>
-                <TextBox DockPanel.Dock="Top" x:Name="Search" Tag="Cerca" TextChanged="OnSearch" PreviewKeyDown="OnSearchKey" Margin="4,0,8,12" AutomationProperties.Name="Cerca profili" ToolTip="Per nome o app (Ctrl+F)" />
+                <TextBox DockPanel.Dock="Top" x:Name="Search" Tag="{local:T 'Cerca'}" TextChanged="OnSearch" PreviewKeyDown="OnSearchKey" Margin="4,0,8,12" AutomationProperties.Name="{local:T 'Cerca profili'}" ToolTip="{local:T 'Per nome o app (Ctrl+F)'}" />
                 <Grid>
-                    <ListBox x:Name="List" SelectionChanged="OnSelect" AutomationProperties.Name="Elenco profili">
+                    <ListBox x:Name="List" SelectionChanged="OnSelect" AutomationProperties.Name="{local:T 'Elenco profili'}">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                 <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />

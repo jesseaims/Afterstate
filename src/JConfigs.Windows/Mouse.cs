@@ -13,15 +13,15 @@ public sealed class PointerSpeedAdapter : IResourceAdapter
     public string Kind => KindId;
 
     public Task<JsonNode> ReadAsync(string id, CancellationToken ct) =>
-        SystemParametersInfoGet(0x70, 0, out int speed, 0) ? Task.FromResult<JsonNode>(JsonValue.Create(speed)) : throw new ActionException("Velocità del puntatore non leggibile");
+        SystemParametersInfoGet(0x70, 0, out int speed, 0) ? Task.FromResult<JsonNode>(JsonValue.Create(speed)) : throw new ActionException(L.T("Velocità del puntatore non leggibile"));
 
     // Ultimo argomento 0: il valore non viene scritto nel profilo utente, quindi non sopravvive a un riavvio.
     public Task ApplyAsync(string id, JsonNode value, CancellationToken ct) =>
-        SystemParametersInfoSet(0x71, 0, int.Parse(value.ToString()), 0) ? Task.CompletedTask : throw new ActionException("Windows ha rifiutato la velocità del puntatore");
+        SystemParametersInfoSet(0x71, 0, int.Parse(value.ToString()), 0) ? Task.CompletedTask : throw new ActionException(L.T("Windows ha rifiutato la velocità del puntatore"));
 
     public bool AreEqual(JsonNode a, JsonNode b) => a.ToString() == b.ToString();
     public string Format(JsonNode value) => $"{value} / 20";
-    public string DescribeResource(string id) => "Velocità puntatore";
+    public string DescribeResource(string id) => L.T("Velocità puntatore");
 
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)] private static extern bool SystemParametersInfoGet(uint action, uint param, out int value, uint ini);
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)] private static extern bool SystemParametersInfoSet(uint action, uint param, nint value, uint ini);
@@ -31,14 +31,14 @@ public sealed class PointerSpeedAction : ISettingHandler
 {
     public string Type => "pointer.speed";
     public string Category => "Mouse";
-    public string Title => "Velocità del puntatore di Windows";
-    public string ShortTitle => "Velocità puntatore";
+    public string Title => L.T("Velocità del puntatore di Windows");
+    public string ShortTitle => L.T("Velocità puntatore");
     public bool WindowsNative => true;
     public IEnumerable<string> Touches(JsonObject p, Profile _) => [Type];
-    public string Help => "È il cursore delle Impostazioni di Windows (1–20, predefinito 10). Non cambia i DPI del mouse e i giochi con input grezzo la ignorano.";
+    public string Help => L.T("È il cursore delle Impostazioni di Windows (1–20, predefinito 10). Non cambia i DPI del mouse e i giochi con input grezzo la ignorano.");
     public bool RequiresReview => false;
     public bool Experimental => false;
-    public IReadOnlyList<ParamSpec> Specs { get; } = [new("speed", "Velocità (1–20)", ParamKind.Integer) { Required = true, Default = 10, Min = 1, Max = 20 }];
+    public IReadOnlyList<ParamSpec> Specs => [new("speed", L.T("Velocità (1–20)"), ParamKind.Integer) { Required = true, Default = 10, Min = 1, Max = 20 }];
     public IEnumerable<string> ValidateExtra(JsonObject p) => [];
     public ActionSummary Describe(JsonObject p) => new("Windows", $"{p.Int("speed")} / 20");
     public Task<IReadOnlyList<ResourceTarget>> ResolveAsync(JsonObject p, ActionContext ctx, CancellationToken ct) =>
@@ -86,7 +86,7 @@ public static class RazerMouse
         }
     }
 
-    private static ResourceUnavailableException NotFound() => new("Nessun mouse Razer compatibile risponde (spento, scollegato o modello non supportato)");
+    private static ResourceUnavailableException NotFound() => new(L.T("Nessun mouse Razer compatibile risponde (spento, scollegato o modello non supportato)"));
 
     /// <summary>Un mouse wireless a riposo può ignorare i primi comandi.</summary>
     private static T Retry<T>(Func<T?> f) where T : struct
@@ -97,7 +97,7 @@ public static class RazerMouse
             _device = null;
             Thread.Sleep(100);
         }
-        throw new ResourceUnavailableException("Il mouse Razer non ha risposto");
+        throw new ResourceUnavailableException(L.T("Il mouse Razer non ha risposto"));
     }
 
     private static (int, int)? Query((string Path, byte Transaction, string Name) d) =>
@@ -115,7 +115,7 @@ public static class RazerMouse
                 {
                     var name = new byte[254];
                     var text = HidD_GetProductString(h, name, name.Length) ? System.Text.Encoding.Unicode.GetString(name).Split('\0')[0] : "";
-                    _device = (path, t, text.Length > 0 ? text : "Mouse Razer");
+                    _device = (path, t, text.Length > 0 ? text : L.T("Mouse Razer"));
                     return _device;
                 }
         }
@@ -194,23 +194,23 @@ public sealed class RazerDpiAdapter : IResourceAdapter
 
     public bool AreEqual(JsonNode a, JsonNode b) => a is JsonObject x && b is JsonObject y && x.Int("x") == y.Int("x") && x.Int("y") == y.Int("y");
     public string Format(JsonNode value) { var v = (JsonObject)value; return v.Int("x") == v.Int("y") ? $"{v.Int("x")} DPI" : $"{v.Int("x")} × {v.Int("y")} DPI"; }
-    public string DescribeResource(string id) => "DPI hardware mouse Razer";
+    public string DescribeResource(string id) => L.T("DPI hardware mouse Razer");
 }
 
 public sealed class RazerDpiAction : ISettingHandler
 {
     public string Type => "mouse.razer.dpi";
     public string Category => "Mouse";
-    public string Title => "DPI hardware del mouse Razer";
-    public string ShortTitle => "DPI mouse";
-    public string NotNativeReason => "parla direttamente con il mouse, non passa dalle impostazioni di Windows";
+    public string Title => L.T("DPI hardware del mouse Razer");
+    public string ShortTitle => L.T("DPI mouse");
+    public string NotNativeReason => L.T("parla direttamente con il mouse, non passa dalle impostazioni di Windows");
     public IEnumerable<string> Touches(JsonObject p, Profile _) => [Type];
-    public string Help => "Cambia la sensibilità del sensore, come lo script ROB RUN. Non viene salvata nel mouse. Se cambi profilo in Razer Synapse mentre giochi, Synapse può sovrascriverla.";
+    public string Help => L.T("Cambia la sensibilità del sensore, come lo script ROB RUN. Non viene salvata nel mouse. Se cambi profilo in Razer Synapse mentre giochi, Synapse può sovrascriverla.");
     public bool RequiresReview => false;
     public bool Experimental => false;
-    public IReadOnlyList<ParamSpec> Specs { get; } = [new("dpi", "DPI", ParamKind.Integer) { Required = true, Default = 800, Min = 100, Max = 35000 }];
+    public IReadOnlyList<ParamSpec> Specs => [new("dpi", "DPI", ParamKind.Integer) { Required = true, Default = 800, Min = 100, Max = 35000 }];
     public IEnumerable<string> ValidateExtra(JsonObject p) => [];
-    public ActionSummary Describe(JsonObject p) => new("Mouse Razer (sensore)", $"{p.Int("dpi")} DPI");
+    public ActionSummary Describe(JsonObject p) => new(L.T("Mouse Razer (sensore)"), $"{p.Int("dpi")} DPI");
     public Task<IReadOnlyList<ResourceTarget>> ResolveAsync(JsonObject p, ActionContext ctx, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ResourceTarget>>([new(new(RazerDpiAdapter.KindId, "razer"), new JsonObject { ["x"] = p.Int("dpi"), ["y"] = p.Int("dpi") })]);
 }

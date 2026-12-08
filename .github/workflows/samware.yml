@@ -1,0 +1,24 @@
+# samware.it mostra le novità delle release. Quando una release esce, cambia o sparisce, chiede al sito di rigenerarsi.
+# SAMWARE_TOKEN può solo gestire i workflow del repository samware, e scade: se questo workflow fallisce con 401 va rinnovato.
+name: Aggiorna samware.it
+
+on:
+  release:
+    types: [released, edited, deleted]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: samware
+  cancel-in-progress: true
+
+jobs:
+  avvisa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Avvia la pubblicazione del sito
+        env:
+          GH_TOKEN: ${{ secrets.SAMWARE_TOKEN }}
+        run: gh api --method POST repos/jesseaims/samware/actions/workflows/deploy-pages.yml/dispatches -f ref=main

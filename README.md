@@ -1,4 +1,4 @@
-# JConfigs
+# Afterstate
 
 Applica un profilo di impostazioni quando si apre un gioco o un'app e rimette tutto com'era quando si chiude. Funziona offline, senza account, telemetria o privilegi di amministratore. L'unica connessione è il [controllo degli aggiornamenti](#aggiornamenti), che si può spegnere.
 
@@ -6,19 +6,30 @@ Applica un profilo di impostazioni quando si apre un gioco o un'app e rimette tu
 
 ## Avvio
 
-1. Scarica [**JConfigs.exe**](https://github.com/jesseaims/JConfigs/releases/latest/download/JConfigs.exe). Serve solo **Windows 10/11 x64**: .NET è già incluso.
-2. Spostalo in una cartella tutta sua, per esempio `%LOCALAPPDATA%\Programs\JConfigs`, e aprilo da lì. Evita di usarlo da Download: Windows può caricare librerie (`.dll`) che si trovano accanto a un exe, anche se scaricate da altri. L'exe non ha una firma digitale, quindi al primo avvio Windows può mostrare l'avviso SmartScreen: premi **Ulteriori informazioni**, controlla che il nome sia `JConfigs.exe`, poi **Esegui comunque**.
+1. Scarica [**Afterstate.exe**](https://github.com/jesseaims/Afterstate/releases/latest/download/Afterstate.exe). Serve solo **Windows 10/11 x64**: .NET è già incluso.
+2. Spostalo in una cartella tutta sua, per esempio `%LOCALAPPDATA%\Programs\Afterstate`, e aprilo da lì. Evita di usarlo da Download: Windows può caricare librerie (`.dll`) che si trovano accanto a un exe, anche se scaricate da altri. L'exe non ha una firma digitale, quindi al primo avvio Windows può mostrare l'avviso SmartScreen: premi **Ulteriori informazioni**, controlla che il nome sia `Afterstate.exe`, poi **Esegui comunque**.
 3. Chiudendo la finestra l'app resta nell'area di notifica. Per terminarla usa **Esci** nel menu dell'icona.
 
-L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Avvia JConfigs con Windows**; quali giochi seguire all'accesso si sceglie [profilo per profilo](#monitoraggio-allaccesso-a-windows). Se sposti l'exe, aprilo una volta: il percorso registrato si aggiorna da solo.
+L'avvio con Windows è spento. Si attiva e si disattiva da **Impostazioni → Avvia Afterstate con Windows**; quali giochi seguire all'accesso si sceglie [profilo per profilo](#monitoraggio-allaccesso-a-windows). Se sposti l'exe, aprilo una volta: il percorso registrato si aggiorna da solo.
 
-**Se usavi JConfiguration.** È il vecchio nome di questa app, fino alla 1.0.1. Scegli **Esci** dal menu della sua icona, apri `JConfigs.exe` ed elimina il vecchio exe: profili, impostazioni e avvio con Windows passano da soli al nome nuovo.
+### Se usavi JConfigs o JConfiguration
 
-Per disinstallare: spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e le cartelle `%LOCALAPPDATA%\JConfigs` e `%TEMP%\.net\JConfigs`.
+Afterstate si chiamava JConfigs fino alla 1.4.1, e JConfiguration fino alla 1.0.1. Profili, impostazioni, avvio con Windows e dati di ripristino passano da soli al nome nuovo.
+
+- **Da JConfigs 1.3.0 o successiva** basta accettare l'aggiornamento proposto dall'app. Il file sul disco mantiene il nome `JConfigs.exe`, così i collegamenti che hai creato continuano a funzionare. Se preferisci il nome nuovo, scegli **Esci**, rinomina il file in `Afterstate.exe` e riaprilo: l'avvio con Windows si aggiorna da solo.
+- **Da una versione precedente**, o da JConfiguration, scegli **Esci** dal menu della vecchia icona, apri `Afterstate.exe` ed elimina il vecchio exe.
+
+Se apri Afterstate mentre il vecchio exe è ancora attivo, si apre la finestra di quello già attivo: i due non girano mai insieme sugli stessi dati. All'avvio Afterstate tiene una sola voce di avvio con Windows, la sua.
+
+La cartella dati è rimasta `%LOCALAPPDATA%\JConfigs`, così chi aggiorna non deve spostare nulla.
+
+### Disinstallare
+
+Spegni l'avvio con Windows, scegli **Esci**, poi elimina l'exe e le cartelle `%LOCALAPPDATA%\JConfigs`, `%TEMP%\.net\Afterstate` e, se c'è, `%TEMP%\.net\JConfigs`.
 
 ## Aggiornamenti
 
-Dalla 1.3.0, quando apri la finestra JConfigs chiede a GitHub qual è l'ultima versione, al massimo ogni 12 ore. Se ne trova una più recente la propone: **Aggiorna ora** la scarica, sostituisce l'exe e riapre l'app, **Più tardi** rimanda. Profili, impostazioni e avvio con Windows restano. Durante l'aggiornamento le impostazioni di Windows tornano ai valori originali, quindi è meglio farlo a gioco chiuso.
+Dalla 1.3.0, quando apri la finestra Afterstate chiede a GitHub qual è l'ultima versione, al massimo ogni 12 ore. Se ne trova una più recente la propone: **Aggiorna ora** la scarica, sostituisce l'exe e riapre l'app, **Più tardi** rimanda. Profili, impostazioni e avvio con Windows restano. Durante l'aggiornamento le impostazioni di Windows tornano ai valori originali, quindi è meglio farlo a gioco chiuso.
 
 - La richiesta non contiene dati su di te o sui profili. Come per ogni sito, GitHub vede l'indirizzo IP.
 - Ogni versione è firmata dall'autore. Se la firma o il file non corrispondono, non viene installato nulla e continui con la versione che hai.
@@ -26,6 +37,8 @@ Dalla 1.3.0, quando apri la finestra JConfigs chiede a GitHub qual è l'ultima v
 - Per spegnere il controllo, o farlo subito, vai in **Impostazioni → Aggiornamenti**.
 
 Dalla 1.2.1 o precedenti l'aggiornamento è a mano: scegli **Esci** dal menu dell'icona e sostituisci l'exe.
+
+Ogni release contiene anche `JConfigs.exe` e la sua firma, identici ad `Afterstate.exe`: sono i file che cercano JConfigs dalla 1.3.0 alla 1.4.1. Non servono per installare l'app da zero.
 
 ## Lingua / Language
 
@@ -70,12 +83,12 @@ Servono due interruttori, con compiti diversi:
 
 | Interruttore | Dove | Cosa decide |
 |---|---|---|
-| Avvia JConfigs con Windows | Impostazioni | Se l'app parte nell'area di notifica all'accesso |
+| Avvia Afterstate con Windows | Impostazioni | Se l'app parte nell'area di notifica all'accesso |
 | Monitora all'accesso a Windows | Ogni profilo | Se quel profilo viene seguito da subito |
 
 - L'accesso non avvia giochi e non esegue azioni. Le azioni partono quando l'eseguibile viene rilevato, anche se era già aperto. Il caso «già aperto» si può cambiare in **Applicazione → Se l'app è già aperta**.
 - Gli altri profili abilitati risultano **Non monitorato**. Per seguirli fino all'uscita dall'app premi **Monitora ora** nel profilo, oppure **Monitora «nome»** nel menu dell'icona.
-- Se apri tu JConfigs, tutti i profili abilitati vengono monitorati. Se è già nell'area di notifica, riaprire la finestra non cambia nulla.
+- Se apri tu Afterstate, tutti i profili abilitati vengono monitorati. Se è già nell'area di notifica, riaprire la finestra non cambia nulla.
 - L'opzione del profilo è spenta nei profili nuovi, duplicati e importati. Cambiarla vale dal prossimo accesso.
 
 ## Solo impostazioni di Windows
@@ -97,25 +110,25 @@ Il blocco è nel motore: vale anche per azioni già salvate nel profilo, che res
 - Riconosce un gioco dall'elenco dei processi di Windows, dal percorso dell'eseguibile e dall'evento di sistema che segnala la finestra in primo piano.
 - Per leggere il percorso e sapere quando il gioco si chiude chiede a Windows due accessi limitati al processo: informazioni di base e attesa della chiusura. Nessuno dei due permette di leggerne o scriverne la memoria.
 - Non inietta DLL, non simula tasti o mouse, non contiene macro e non modifica i file dei giochi.
-- Uno script o un programma che aggiungi tu a un profilo fa ciò per cui è scritto: JConfigs non lo controlla.
+- Uno script o un programma che aggiungi tu a un profilo fa ciò per cui è scritto: Afterstate non lo controlla.
 
-Questa è una descrizione del funzionamento, non una garanzia: JConfigs non è stata valutata né approvata da alcun produttore di anti-cheat. Per un gioco specifico valgono le sue regole.
+Questa è una descrizione del funzionamento, non una garanzia: Afterstate non è stata valutata né approvata da alcun produttore di anti-cheat. Per un gioco specifico valgono le sue regole.
 
 ## Recuperare le impostazioni
 
 - **Ripristina impostazioni**, nella finestra o nel menu dell'icona, riporta subito i valori originali.
 - **Sospendi automazioni** ripristina e ferma i profili finché non li riprendi.
 - **Esci** ripristina prima di chiudere.
-- Dopo un crash basta riaprire JConfigs: i valori originali sono salvati su disco prima di ogni modifica. Se il gioco è ancora aperto il profilo resta applicato e l'originale viene conservato.
+- Dopo un crash basta riaprire Afterstate: i valori originali sono salvati su disco prima di ogni modifica. Se il gioco è ancora aperto il profilo resta applicato e l'originale viene conservato.
 - Se l'interfaccia non si apre, premi `Win+R` ed esegui il percorso dell'exe seguito da `--restore`:
 
   ```
-  "C:\percorso\di\JConfigs.exe" --restore
+  "C:\percorso\di\Afterstate.exe" --restore
   ```
 
 Nel recupero dopo un crash, se nel frattempo hai cambiato a mano un valore, la tua scelta viene rispettata. Se un monitor o un mouse non risponde, il ripristino resta in sospeso e viene ritentato.
 
-La cartella dati è `%LOCALAPPDATA%\JConfigs`:
+La cartella dati è `%LOCALAPPDATA%\JConfigs`, il nome dell'app fino alla 1.4.1:
 
 | File | Contenuto |
 |---|---|
@@ -145,7 +158,7 @@ Ogni impostazione di ogni dispositivo è decisa separatamente: un profilo può c
 
 **Tre cose diverse chiamate «DPI».** I *DPI hardware* sono la sensibilità del sensore del mouse. La *velocità del puntatore* è un moltiplicatore di Windows. La *scala* ingrandisce testo e finestre.
 
-**Risoluzione assente dall'elenco.** Creala nel pannello NVIDIA (Cambia risoluzione → Personalizza), provala lì, poi riapri la riga dell'azione. JConfigs non forza modalità non dichiarate. Per l'immagine stirata il ridimensionamento del pannello NVIDIA può prevalere.
+**Risoluzione assente dall'elenco.** Creala nel pannello NVIDIA (Cambia risoluzione → Personalizza), provala lì, poi riapri la riga dell'azione. Afterstate non forza modalità non dichiarate. Per l'immagine stirata il ridimensionamento del pannello NVIDIA può prevalere.
 
 **Tastiera Wooting.** Negli SDK pubblici non risulta una funzione documentata per cambiare profilo. La strada ufficiale è App Linking di Wootility, spiegata in Impostazioni → Guida a Wooting App Linking.
 
@@ -154,16 +167,16 @@ Ogni impostazione di ogni dispositivo è decisa separatamente: un profilo può c
 Serve l'[SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) o successivo. Dalla cartella del progetto:
 
 ```powershell
-dotnet test tests/JConfigs.Tests
-dotnet publish src/JConfigs.App -c Release -o dist -p:PublishSingleFile=true -p:DebugType=none
+dotnet test tests/Afterstate.Tests
+dotnet publish src/Afterstate.App -c Release -o dist -p:PublishSingleFile=true -p:DebugType=none
 ```
 
-Chiudi JConfigs prima di pubblicare, altrimenti l'exe è bloccato. L'exe così ottenuto pesa circa 2 MB e richiede .NET Desktop Runtime 10 x64 o successivo, già compreso nell'SDK.
+Chiudi Afterstate prima di pubblicare, altrimenti l'exe è bloccato. L'exe così ottenuto pesa circa 2 MB e richiede .NET Desktop Runtime 10 x64 o successivo, già compreso nell'SDK.
 
 Quello delle release include .NET e si crea così:
 
 ```powershell
-dotnet publish src/JConfigs.App -c Release -o dist/release --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+dotnet publish src/Afterstate.App -c Release -o dist/release --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
 ```
 
 L'exe non è compresso di proposito: la compressione dimezza il file ma raddoppia la memoria usata nell'area di notifica.
@@ -174,7 +187,7 @@ I test normali usano dispositivi simulati e un piccolo programma di prova. Quell
 
 ```powershell
 $env:JCFG_HARDWARE = "pointer,razer,audio,session,default,display,scale"
-dotnet test tests/JConfigs.Tests
+dotnet test tests/Afterstate.Tests
 Remove-Item Env:JCFG_HARDWARE
 ```
 
@@ -182,13 +195,13 @@ Con `--data-dir <cartella>` l'app usa dati separati, comodi per gli esperimenti.
 
 ### Struttura
 
-- `src/JConfigs.Core`: profili, riconoscimento dei processi, motore, conflitti, recupero.
-- `src/JConfigs.Windows`: schermo, audio, mouse, processi e catalogo delle azioni.
-- `src/JConfigs.App`: interfaccia WPF e area di notifica.
+- `src/Afterstate.Core`: profili, riconoscimento dei processi, motore, conflitti, recupero.
+- `src/Afterstate.Windows`: schermo, audio, mouse, processi e catalogo delle azioni.
+- `src/Afterstate.App`: interfaccia WPF e area di notifica.
 
 ### Testi e traduzioni
 
-Nel codice i testi si scrivono in italiano dentro `L.T("…")`, o `L.F($"…")` se contengono valori; nello XAML con `{local:T '…'}`. La versione inglese va in `src/JConfigs.Core/English.json`, dove l'italiano fa da chiave. I test falliscono se manca una traduzione, se ne resta una inutilizzata o se i segnaposto non coincidono.
+Nel codice i testi si scrivono in italiano dentro `L.T("…")`, o `L.F($"…")` se contengono valori; nello XAML con `{local:T '…'}`. La versione inglese va in `src/Afterstate.Core/English.json`, dove l'italiano fa da chiave. I test falliscono se manca una traduzione, se ne resta una inutilizzata o se i segnaposto non coincidono.
 
 ### Aggiungere un'azione
 
@@ -203,7 +216,7 @@ Editor, validazione, anteprima, conflitti e recupero funzionano senza altro codi
 
 ### Aggiornare la guida
 
-I capitoli della **Guida** sono in `src/JConfigs.Core/Guide.cs`, una sola struttura per entrambe le lingue. `src/JConfigs.App/GuidePage.cs` li mostra. Nei testi `[Salva]` indica un nome che si legge nell'app e `` `30%` `` un valore o un testo da scrivere.
+I capitoli della **Guida** sono in `src/Afterstate.Core/Guide.cs`, una sola struttura per entrambe le lingue. `src/Afterstate.App/GuidePage.cs` li mostra. Nei testi `[Salva]` indica un nome che si legge nell'app e `` `30%` `` un valore o un testo da scrivere.
 
 I test falliscono se un'azione, un suo campo, una voce di Impostazioni o uno stato del profilo non è spiegato, se un nome tra parentesi quadre non esiste nell'app o se un collegamento non porta a nulla.
 

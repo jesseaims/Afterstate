@@ -1,4 +1,4 @@
-#:project ../src/JConfigs.Core/JConfigs.Core.csproj
+#:project ../src/Afterstate.Core/Afterstate.Core.csproj
 #:property PublishAot=false
 #:property UseWindowsForms=true
 
@@ -6,19 +6,21 @@
 //
 //   dotnet run tools/firma.cs -- crea                 crea la chiave (mai se esiste già) e scrive quella pubblica nel progetto
 //   dotnet run tools/firma.cs -- stato                dice se la chiave di questo PC è quella dell'app
-//   dotnet run tools/firma.cs -- firma <JConfigs.exe> scrive accanto JConfigs.exe.sig, da allegare alla release
+//   dotnet run tools/firma.cs -- firma <Afterstate.exe> scrive accanto Afterstate.exe.sig e, per chi ha ancora JConfigs
+//                                                     (fino alla 1.4.1), JConfigs.exe e JConfigs.exe.sig: tutti e quattro vanno nella release
 //   dotnet run tools/firma.cs -- salva <file>         copia di riserva cifrata con una passphrase
 //   dotnet run tools/firma.cs -- ripristina <file>    riprende la chiave dalla copia
 //
-// La privata è cifrata da Windows per l'utente corrente e non esce mai in chiaro. JCONFIGS_KEY_DIR sposta entrambe, per le prove.
+// La privata è cifrata da Windows per l'utente corrente e non esce mai in chiaro. AFTERSTATE_KEY_DIR sposta entrambe, per le prove.
+// La cartella della chiave ha ancora il nome di JConfigs: è quella creata il primo giorno, sul PC da cui si pubblica.
 using System.Diagnostics;
 using System.Security.Cryptography;
-using JConfigs.Core;
+using Afterstate.Core;
 
-var test = Environment.GetEnvironmentVariable("JCONFIGS_KEY_DIR");
+var test = Environment.GetEnvironmentVariable("AFTERSTATE_KEY_DIR");
 var folder = test ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JConfigs-Release");
 var secret = Path.Combine(folder, "update-signing-key.dpapi");
-var known = test is null ? Path.Combine("src", "JConfigs.App", "update-public-key.txt") : Path.Combine(folder, "update-public-key.txt");
+var known = test is null ? Path.Combine("src", "Afterstate.App", "update-public-key.txt") : Path.Combine(folder, "update-public-key.txt");
 
 try
 {
@@ -40,13 +42,18 @@ try
             if (Path.GetFileName(exe) != UpdateManifest.FileName) throw new InvalidOperationException($"Il file deve chiamarsi {UpdateManifest.FileName}.");
             var product = FileVersionInfo.GetVersionInfo(Path.GetFullPath(exe)).ProductVersion?.Split('+')[0];
             var version = UpdateManifest.ParseVersion(product) ?? throw new InvalidOperationException($"Versione dell'exe non valida: {product}");
+            var legacyExe = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(exe))!, UpdateManifest.LegacyFileName);
+            File.Copy(exe, legacyExe, overwrite: true);
             using (var key = Load())
-            using (var file = File.OpenRead(exe))
             {
-                var text = new UpdateManifest(version, file.Length, Convert.ToHexStringLower(SHA256.HashData(file))).Sign(key);
-                if (UpdateManifest.Verify(text, key) is null) throw new InvalidOperationException("La firma appena creata non risulta valida.");
-                File.WriteAllText(exe + ".sig", text);
-                Console.WriteLine(text);
+                foreach (var (file, legacy) in new[] { (exe, false), (legacyExe, true) })
+                {
+                    using var stream = File.OpenRead(file);
+                    var text = new UpdateManifest(version, stream.Length, Convert.ToHexStringLower(SHA256.HashData(stream)), legacy).Sign(key);
+                    if (UpdateManifest.Verify(text, key, legacy) is null) throw new InvalidOperationException("La firma appena creata non risulta valida.");
+                    File.WriteAllText(file + ".sig", text);
+                    Console.WriteLine(text);
+                }
             }
             return 0;
         case ["salva", var copy]:

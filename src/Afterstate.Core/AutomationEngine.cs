@@ -66,7 +66,7 @@ public sealed class AutomationEngine : IAsyncDisposable
     private volatile bool _ready;
     private CancellationTokenSource _exitCts = new();
     private int _refreshQueued, _focusQueued;
-    private DateTime _lastRetry;
+    private DateTime _lastRetry, _lastProbe;
 
     public event Action? StatusChanged;
     /// <summary>App di un profilo appena rilevata: id del profilo e percorso dell'eseguibile.</summary>
@@ -296,6 +296,11 @@ public sealed class AutomationEngine : IAsyncDisposable
         {
             _lastRetry = DateTime.UtcNow;
             _ = Task.Run(_arbiter.RetryPendingAsync);
+        }
+        if (_sessions.Count > 0 && _ready && DateTime.UtcNow - _lastProbe > TimeSpan.FromSeconds(5))
+        {
+            _lastProbe = DateTime.UtcNow;
+            _ = Task.Run(_arbiter.ReassertLostAsync);
         }
         // Senza profili non serve osservare nulla; quando ne tornerà uno, ciò che è aperto andrà trattato come "già in esecuzione".
         if (eligible.Count == 0 && _sessions.Count == 0) { _adopting = true; return; }

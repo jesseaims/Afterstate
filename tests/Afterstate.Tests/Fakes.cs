@@ -12,6 +12,7 @@ public sealed class FakeAdapter(string kind, int order = 100) : IResourceAdapter
     public readonly HashSet<string> Missing = [];
     public readonly HashSet<string> RejectValues = [];
     public Action<string>? OnApply;
+    public bool Probed;
     public Func<string, IEnumerable<ResourceKey>>? DependentsOf;
     public int Concurrent, MaxConcurrent;
 
@@ -33,6 +34,7 @@ public sealed class FakeAdapter(string kind, int order = 100) : IResourceAdapter
         OnApply?.Invoke(v);
     }
 
+    public JsonNode? Probe(string id) => Probed && !Missing.Contains(id) ? JsonValue.Create(Values[id]) : null;
     public string Format(JsonNode value) => value.ToString();
     public string DescribeResource(string id) => $"{kind} {id}";
     public IEnumerable<ResourceKey> Dependents(string id) => DependentsOf?.Invoke(id) ?? [];

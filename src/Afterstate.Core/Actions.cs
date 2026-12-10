@@ -86,6 +86,11 @@ public interface IResourceAdapter
     int RestoreOrder => 100;
     Task<JsonNode> ReadAsync(string id, CancellationToken ct);
     Task ApplyAsync(string id, JsonNode value, CancellationToken ct);
+    /// <summary>
+    /// Lettura leggera e ripetuta mentre un profilo è attivo, solo per i dispositivi che perdono da soli il valore.
+    /// Null = niente da controllare, oppure il dispositivo adesso non risponde.
+    /// </summary>
+    JsonNode? Probe(string id) => null;
     bool AreEqual(JsonNode a, JsonNode b) => JsonNode.DeepEquals(a, b);
     string Format(JsonNode value);
     string DescribeResource(string id);

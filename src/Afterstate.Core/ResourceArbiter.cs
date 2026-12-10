@@ -290,6 +290,23 @@ public sealed class ResourceArbiter
         return 0;
     });
 
+    /// <summary>
+    /// Riapplica i valori che un dispositivo ha perso da solo, come i DPI di un mouse wireless che si risveglia.
+    /// Interviene solo se è tornato il valore originale: qualunque altro l'ha scelto l'utente.
+    /// </summary>
+    public Task ReassertLostAsync() => WithLock(async () =>
+    {
+        foreach (var e in InRestoreOrder().Where(e => e.Claims.Count > 0 && e.Error is null))
+        {
+            var adapter = _registry.Adapter(e.Kind);
+            if (adapter.Probe(e.Id) is not { } now || adapter.AreEqual(now, e.Winner!.Value) || !adapter.AreEqual(now, e.Original)) continue;
+            e.Current = now;
+            await SettleAsync(e, adapter, e.Original, null);
+            if (e.Error is null) _log.Info(L.T("Dispositivi"), L.F($"{adapter.DescribeResource(e.Id)}: riapplicato {adapter.Format(e.Winner!.Value)}"));
+        }
+        return 0;
+    });
+
     /// <summary>Ricalcola i testi mostrati, senza toccare le risorse.</summary>
     public Task RefreshViewAsync() => WithLock(() => Task.FromResult(0));
 

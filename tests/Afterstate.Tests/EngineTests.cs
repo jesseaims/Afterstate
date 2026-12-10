@@ -518,6 +518,51 @@ public class RecoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task Device_that_forgets_its_value_gets_it_back()
+    {
+        await _r.Engine.StartAsync([P()], false);
+        var game = _r.Processes.Start(RobRun);
+        await _r.Settle();
+        _r.Mode.Values["m1"] = "1920";
+        await _r.Arbiter.ReassertLostAsync();
+        Assert.Equal("1920", _r.Mode.Values["m1"]); // le altre risorse non si toccano
+        _r.Mode.Probed = true;
+        _r.Mode.Missing.Add("m1");
+        await _r.Arbiter.ReassertLostAsync();       // addormentato: nessun errore
+        Assert.Null(_r.Arbiter.Status.Single(s => s.Kind == "mode").Error);
+        _r.Mode.Missing.Clear();
+        await _r.Arbiter.ReassertLostAsync();
+        Assert.Equal("1680", _r.Mode.Values["m1"]);
+        _r.Mode.Values["m1"] = "1440";              // scelto dall'utente
+        await _r.Arbiter.ReassertLostAsync();
+        Assert.Equal("1440", _r.Mode.Values["m1"]);
+        _r.Processes.Kill(game);
+        await _r.Settle();
+        Assert.Equal("1920", _r.Mode.Values["m1"]);
+    }
+
+    [Fact]
+    public async Task Engine_checks_forgetful_devices_only_while_the_app_is_open()
+    {
+        _r.Mode.Probed = true;
+        await _r.Engine.StartAsync([P()], false);
+        var game = _r.Processes.Start(RobRun);
+        await _r.Settle();
+        _r.Mode.Values["m1"] = "1920";
+        for (int i = 0; i < 80 && _r.Mode.Values["m1"] != "1680"; i++)
+        {
+            await Task.Delay(100);
+            await _r.Settle(); // nessun processo cambia: deve bastare il controllo periodico
+        }
+        Assert.Equal("1680", _r.Mode.Values["m1"]);
+        _r.Processes.Kill(game);
+        await _r.Settle();
+        int writes = _r.Mode.Writes.Count;
+        await _r.Arbiter.ReassertLostAsync();
+        Assert.Equal(writes, _r.Mode.Writes.Count);
+    }
+
+    [Fact]
     public async Task Clean_stop_restores_everything()
     {
         await _r.Engine.StartAsync([P()], false);

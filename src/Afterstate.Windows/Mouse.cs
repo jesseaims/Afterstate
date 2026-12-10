@@ -73,6 +73,12 @@ public static class RazerMouse
         }
     }
 
+    /// <summary>Un solo tentativo sul mouse già trovato: se sta dormendo non risponde e non va cercato ogni volta.</summary>
+    public static (int X, int Y)? Probe()
+    {
+        lock (Gate) return _device is { } d ? Query(d) : null;
+    }
+
     public static void Write(int x, int y)
     {
         lock (Gate)
@@ -184,6 +190,9 @@ public sealed class RazerDpiAdapter : IResourceAdapter
         var (x, y) = RazerMouse.Read();
         return Task.FromResult<JsonNode>(new JsonObject { ["x"] = x, ["y"] = y });
     }
+
+    /// <summary>Dopo un riposo un mouse wireless riparte con i DPI che ha in memoria, e nessun evento lo segnala.</summary>
+    public JsonNode? Probe(string id) => RazerMouse.Probe() is var (x, y) ? new JsonObject { ["x"] = x, ["y"] = y } : null;
 
     public Task ApplyAsync(string id, JsonNode value, CancellationToken ct)
     {
